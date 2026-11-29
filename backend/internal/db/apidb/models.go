@@ -10,6 +10,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AppCategory struct {
+	ID    string
+	Name  string
+	Color string
+}
+
+type AppGoal struct {
+	ID             string
+	UserID         string
+	Name           string
+	TargetKopecks  int64
+	CurrentKopecks int64
+	Deadline       *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 type AppImport struct {
 	ID              string
 	UserID          string
@@ -27,4 +44,21 @@ type AppImport struct {
 	ErrorsTruncated bool
 	CreatedAt       time.Time
 	FinishedAt      *time.Time
+}
+
+type AppOperation struct {
+	ID             string
+	UserID         string
+	ImportID       string
+	ExternalID     string
+	OccurredAt     time.Time
+	Month          pgtype.Date
+	AmountKopecks  int64
+	Currency       string
+	Merchant       string
+	Mcc            string
+	RowHash        string
+	CreatedAt      time.Time
+	CategoryID     pgtype.Text
+	CategoryManual bool
 }

@@ -6,7 +6,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 )
 
 func TestRefreshRotationAndLogoutOwner(t *testing.T) {
@@ -33,23 +32,35 @@ func TestRefreshRotationAndLogoutOwner(t *testing.T) {
 
 	var group sync.WaitGroup
 
-	results := make(chan error, 2)
+	type rotationResult struct {
+		session Session
+		err     error
+	}
+
+	results := make(chan rotationResult, 2)
 
 	for range 2 {
-		group.Go(func() { _, err := service.Refresh(t.Context(), "original"); results <- err })
+		group.Go(func() {
+			session, err := service.Refresh(t.Context(), "original")
+
+			results <- rotationResult{session: session, err: err}
+		})
 	}
 
 	group.Wait()
 	close(results)
 	successes, rejected := 0, 0
 
-	for err := range results {
-		if err == nil {
+	var current Session
+
+	for result := range results {
+		if result.err == nil {
+			current = result.session
 			successes++
-		} else if errors.Is(err, ErrUnauthorized) {
+		} else if errors.Is(result.err, ErrUnauthorized) {
 			rejected++
 		} else {
-			t.Fatal(err)
+			t.Fatal(result.err)
 		}
 	}
 
@@ -57,28 +68,29 @@ func TestRefreshRotationAndLogoutOwner(t *testing.T) {
 		t.Fatalf("rotation successes=%d rejected=%d", successes, rejected)
 	}
 
-	expiredAccess, err := tokens.Issue("a", "session", time.Now().Add(-time.Hour))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err = service.ActiveSession(t.Context(), "session", "a"); err != nil {
-		t.Fatal("access expiry must not expire server session")
-	}
-
-	if _, err = db.Exec(t.Context(), "UPDATE app.auth_sessions SET refresh_hash=$1", Hash("current")); err != nil {
-		t.Fatal(err)
-	}
-
-	if err = service.Logout(t.Context(), expiredAccess, "current", "b"); !errors.Is(err, ErrAccountChanged) {
+	if err := service.Logout(t.Context(), "", "original", "b"); !errors.Is(err, ErrAccountChanged) {
 		t.Fatalf("wrong owner: %v", err)
 	}
 
-	if err = service.Logout(t.Context(), expiredAccess, "current", "a"); err != nil {
+	if err := service.Logout(t.Context(), "", "original", "a"); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err = service.ActiveSession(t.Context(), "session", "a"); !errors.Is(err, ErrUnauthorized) {
+	if _, err := service.Refresh(t.Context(), current.Refresh); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("refresh after logout: %v", err)
+	}
+
+	if _, err := service.ActiveSession(t.Context(), "session", "a"); !errors.Is(err, ErrUnauthorized) {
 		t.Fatalf("logout not effective: %v", err)
+	}
+
+	if _, err := db.Exec(t.Context(), "DELETE FROM app.auth_sessions WHERE id='session'"); err != nil {
+		t.Fatal(err)
+	}
+
+	var remembered int
+
+	if err := db.QueryRow(t.Context(), "SELECT count(*) FROM app.rotated_refresh_tokens").Scan(&remembered); err != nil || remembered != 0 {
+		t.Fatalf("rotated hashes after session deletion: %d, %v", remembered, err)
 	}
 }

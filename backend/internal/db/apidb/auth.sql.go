@@ -82,6 +82,27 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 	return i, err
 }
 
+const findSessionForLogout = `-- name: FindSessionForLogout :one
+SELECT current_session.id, current_session.user_id FROM app.auth_sessions AS current_session WHERE current_session.refresh_hash = $1
+UNION ALL
+SELECT s.id, s.user_id FROM app.rotated_refresh_tokens AS r
+JOIN app.auth_sessions AS s ON s.id = r.session_id
+WHERE r.refresh_hash = $1
+LIMIT 1
+`
+
+type FindSessionForLogoutRow struct {
+	ID     string
+	UserID string
+}
+
+func (q *Queries) FindSessionForLogout(ctx context.Context, refreshHash string) (FindSessionForLogoutRow, error) {
+	row := q.db.QueryRow(ctx, findSessionForLogout, refreshHash)
+	var i FindSessionForLogoutRow
+	err := row.Scan(&i.ID, &i.UserID)
+	return i, err
+}
+
 const findUserByEmail = `-- name: FindUserByEmail :one
 SELECT id,email,password_hash,timezone,created_at FROM app.users WHERE email=$1
 `
@@ -177,15 +198,18 @@ func (q *Queries) GetSessionProfile(ctx context.Context, arg GetSessionProfilePa
 	return i, err
 }
 
-const refreshOwner = `-- name: RefreshOwner :one
-SELECT user_id FROM app.auth_sessions WHERE refresh_hash=$1
+const rememberRotatedRefreshToken = `-- name: RememberRotatedRefreshToken :exec
+INSERT INTO app.rotated_refresh_tokens (refresh_hash, session_id) VALUES ($1, $2)
 `
 
-func (q *Queries) RefreshOwner(ctx context.Context, refreshHash string) (string, error) {
-	row := q.db.QueryRow(ctx, refreshOwner, refreshHash)
-	var user_id string
-	err := row.Scan(&user_id)
-	return user_id, err
+type RememberRotatedRefreshTokenParams struct {
+	RefreshHash string
+	SessionID   string
+}
+
+func (q *Queries) RememberRotatedRefreshToken(ctx context.Context, arg RememberRotatedRefreshTokenParams) error {
+	_, err := q.db.Exec(ctx, rememberRotatedRefreshToken, arg.RefreshHash, arg.SessionID)
+	return err
 }
 
 const revokeAuthSession = `-- name: RevokeAuthSession :exec
@@ -199,15 +223,6 @@ type RevokeAuthSessionParams struct {
 
 func (q *Queries) RevokeAuthSession(ctx context.Context, arg RevokeAuthSessionParams) error {
 	_, err := q.db.Exec(ctx, revokeAuthSession, arg.ID, arg.UserID)
-	return err
-}
-
-const revokeRefreshToken = `-- name: RevokeRefreshToken :exec
-UPDATE app.auth_sessions SET revoked_at=now() WHERE refresh_hash=$1 AND revoked_at IS NULL
-`
-
-func (q *Queries) RevokeRefreshToken(ctx context.Context, refreshHash string) error {
-	_, err := q.db.Exec(ctx, revokeRefreshToken, refreshHash)
 	return err
 }
 

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"smart_budget/internal/auth"
+	"smart_budget/internal/goals"
 	"smart_budget/internal/importer"
 	app "smart_budget/internal/runtime"
 	"smart_budget/internal/tbankcsv"
@@ -33,8 +34,12 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	_ = json.NewEncoder(w).Encode(value)
 }
 
+func writeSuccess(w http.ResponseWriter, status int, data any) {
+	writeJSON(w, status, SuccessResponse{Success: true, Data: data})
+}
+
 func writeError(w http.ResponseWriter, status int, code string) {
-	writeJSON(w, status, ErrorResponse{Error: code})
+	writeJSON(w, status, ErrorResponse{Success: false, Error: code})
 }
 
 func respondError(w http.ResponseWriter, err error) {
@@ -67,10 +72,22 @@ func respondError(w http.ResponseWriter, err error) {
 		w.Header().Set("Retry-After", "900")
 		writeError(w, 429, "too_many_attempts")
 
+	case errors.Is(err, importer.ErrOperationNotFound):
+		writeError(w, 404, "operation_not_found")
+
+	case errors.Is(err, importer.ErrUnknownCategory):
+		writeError(w, 400, "unknown_category")
+
+	case errors.Is(err, importer.ErrInvalidCursor):
+		writeError(w, 400, "invalid_cursor")
+
+	case errors.Is(err, importer.ErrExpenseOverflow):
+		writeError(w, 422, "expense_overflow")
+
 	case errors.Is(err, importer.ErrFileTooLarge):
 		writeError(w, 413, "file_too_large")
 
-	case errors.Is(err, importer.ErrInvalidIdempotencyKey):
+	case errors.Is(err, importer.ErrInvalidIdempotencyKey), errors.Is(err, goals.ErrInvalidContributionKey):
 		writeError(w, 400, "invalid_idempotency_key")
 
 	case errors.Is(err, importer.ErrImportNotFound):
@@ -84,6 +101,27 @@ func respondError(w http.ResponseWriter, err error) {
 
 	case errors.Is(err, tbankcsv.ErrInvalidHeader), errors.Is(err, tbankcsv.ErrInvalidCSV):
 		writeError(w, 400, "invalid_tbank_csv")
+
+	case errors.Is(err, goals.ErrInvalidGoalName):
+		writeError(w, 400, "invalid_goal_name")
+
+	case errors.Is(err, goals.ErrInvalidGoalAmount):
+		writeError(w, 400, "invalid_goal_amount")
+
+	case errors.Is(err, goals.ErrDeadlineInPast):
+		writeError(w, 400, "deadline_in_past")
+
+	case errors.Is(err, goals.ErrMaxGoalsReached):
+		writeError(w, 400, "max_goals_reached")
+
+	case errors.Is(err, goals.ErrGoalLimitExceeded):
+		writeError(w, 400, "goal_limit_exceeded")
+
+	case errors.Is(err, goals.ErrContributionConflict):
+		writeError(w, 409, "idempotency_conflict")
+
+	case errors.Is(err, goals.ErrGoalNotFound):
+		writeError(w, 404, "goal_not_found")
 
 	default:
 		app.LogError("api.request", err)
