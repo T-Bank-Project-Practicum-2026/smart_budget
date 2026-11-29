@@ -12,7 +12,6 @@ import (
 	"smart_budget/internal/db/apidb"
 	"smart_budget/internal/tbankcsv"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -58,6 +57,7 @@ type Import struct {
 }
 
 type Operation struct {
+	CategoryID *string   `json:"categoryId" extensions:"x-nullable" example:"groceries"`
 	ID         string    `json:"id"`
 	ExternalID string    `json:"externalId"`
 	OccurredAt time.Time `json:"occurredAt" format:"date-time"`
@@ -144,13 +144,15 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 		return Import{}, false, fmt.Errorf("invalid user timezone: %w", err)
 	}
 
-	candidates, duplicates, fileConflicts := prepareRows(parsed.Rows, location)
-	conflicts := len(fileConflicts)
-	collected := newErrorCollector(parsed.Errors, parsed.ErrorsTruncated)
+	candidates := make([]candidate, 0, len(parsed.Rows))
 
-	for _, conflict := range fileConflicts {
-		collected.add(conflict.line, conflict.message)
+	for _, row := range parsed.Rows {
+		candidates = append(candidates, candidate{row: row, month: monthStart(row.OccurredAt, location)})
 	}
+
+	var duplicates, conflicts int
+
+	collected := newErrorCollector(parsed.Errors, parsed.ErrorsTruncated)
 
 	for _, month := range candidateMonths(candidates) {
 		date := pgtype.Date{Time: month, Valid: true}
@@ -163,12 +165,12 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 		}
 	}
 
-	existing := make(map[string]string, len(candidates))
+	existing := make(map[string]apidb.FindOperationsByExternalIDsRow, len(candidates))
 	if len(candidates) > 0 {
-		externalIDs := make([]string, 0, len(candidates))
+		externalIDs := make([]string, 0, 2*len(candidates))
 
 		for _, candidate := range candidates {
-			externalIDs = append(externalIDs, candidate.row.ExternalID)
+			externalIDs = append(externalIDs, candidate.row.ExternalID, candidate.row.LegacyExternalID)
 		}
 
 		rows, err := q.FindOperationsByExternalIDs(ctx, apidb.FindOperationsByExternalIDsParams{UserID: userID, ExternalIds: externalIDs})
@@ -177,15 +179,21 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 		}
 
 		for _, row := range rows {
-			existing[row.ExternalID] = row.RowHash
+			existing[row.ExternalID] = row
 		}
 	}
 
 	importedRows := 0
 
 	for _, candidate := range candidates {
-		if rowHash, found := existing[candidate.row.ExternalID]; found {
-			if rowHash == candidate.row.RowHash {
+		previous, found := existing[candidate.row.ExternalID]
+		if !found {
+			previous, found = existing[candidate.row.LegacyExternalID]
+			found = found && previous.Merchant == candidate.row.Merchant
+		}
+
+		if found {
+			if previous.RowHash == candidate.row.RowHash {
 				duplicates++
 			} else {
 				conflicts++
@@ -212,6 +220,9 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 			return Import{}, false, err
 		}
 
+		existing[candidate.row.ExternalID] = apidb.FindOperationsByExternalIDsRow{
+			RowHash: candidate.row.RowHash, Merchant: candidate.row.Merchant,
+		}
 		importedRows++
 	}
 
@@ -312,32 +323,6 @@ func (s *Service) ListImports(ctx context.Context, userID string) ([]Import, err
 	return imports, nil
 }
 
-func (s *Service) ListOperations(ctx context.Context, userID string) ([]Operation, error) {
-	rows, err := apidb.New(s.db).ListOperations(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	operations := make([]Operation, 0, len(rows))
-
-	for _, row := range rows {
-		operations = append(operations, Operation{
-			ID:         row.ID,
-			ExternalID: row.ExternalID,
-			OccurredAt: row.OccurredAt.UTC(),
-			Month:      row.Month.Time.Format("2006-01"),
-			Amount:     strconv.FormatInt(row.AmountKopecks, 10),
-			Currency:   row.Currency,
-			Merchant:   row.Merchant,
-			MCC:        row.Mcc,
-			ImportID:   row.ImportID,
-			CreatedAt:  row.CreatedAt.UTC(),
-		})
-	}
-
-	return operations, nil
-}
-
 func (s *Service) replay(ctx context.Context, userID, key string) (Import, bool, error) {
 	id, err := apidb.New(s.db).FindImportIDByIdempotencyKey(ctx, apidb.FindImportIDByIdempotencyKeyParams{
 		UserID:         userID,
@@ -366,37 +351,6 @@ func (s *Service) replay(ctx context.Context, userID, key string) (Import, bool,
 type candidate struct {
 	row   tbankcsv.Row
 	month time.Time
-}
-
-type conflict struct {
-	line    int
-	message string
-}
-
-func prepareRows(rows []tbankcsv.Row, location *time.Location) ([]candidate, int, []conflict) {
-	candidates := make([]candidate, 0, len(rows))
-	seen := make(map[string]int, len(rows))
-	conflicts := make([]conflict, 0)
-	duplicates := 0
-
-	for _, row := range rows {
-		if index, found := seen[row.ExternalID]; found {
-			if candidates[index].row.RowHash == row.RowHash {
-				duplicates++
-
-				continue
-			}
-
-			conflicts = append(conflicts, conflict{line: row.Line, message: "external_id повторяется в файле с другими данными"})
-
-			continue
-		}
-
-		seen[row.ExternalID] = len(candidates)
-		candidates = append(candidates, candidate{row: row, month: monthStart(row.OccurredAt, location)})
-	}
-
-	return candidates, duplicates, conflicts
 }
 
 func candidateMonths(candidates []candidate) []time.Time {

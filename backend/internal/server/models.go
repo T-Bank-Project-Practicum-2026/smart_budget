@@ -1,7 +1,9 @@
 package server
 
 import (
+	"encoding/json"
 	"smart_budget/internal/auth"
+	"smart_budget/internal/goals"
 	"smart_budget/internal/importer"
 	"smart_budget/internal/push"
 )
@@ -32,8 +34,28 @@ type ImportsResponse struct {
 }
 
 type OperationsResponse struct {
-	Success bool                 `json:"success" example:"true"`
-	Data    []importer.Operation `json:"data"`
+	Success    bool                 `json:"success" example:"true"`
+	Data       []importer.Operation `json:"data"`
+	NextCursor *string              `json:"nextCursor" extensions:"x-nullable"`
+}
+
+type CategoriesResponse struct {
+	Success bool                `json:"success" example:"true"`
+	Data    []importer.Category `json:"data"`
+}
+
+type OperationResponse struct {
+	Success bool               `json:"success" example:"true"`
+	Data    importer.Operation `json:"data"`
+}
+
+type OperationCategoryInput struct {
+	CategoryID json.RawMessage `json:"categoryId" swaggertype:"string" extensions:"x-nullable" example:"groceries"`
+}
+
+type MonthlyExpensesResponse struct {
+	Success bool                     `json:"success" example:"true"`
+	Data    importer.MonthlyExpenses `json:"data"`
 }
 
 type PublicKeySuccessResponse struct {
@@ -70,4 +92,14 @@ type SubscriptionInput struct {
 
 type UnsubscribeInput struct {
 	Endpoint string `json:"endpoint" format:"uri"`
+}
+
+type GoalResponse struct {
+	Success bool       `json:"success" example:"true"`
+	Data    goals.Goal `json:"data"`
+}
+
+type GoalsResponse struct {
+	Success bool         `json:"success" example:"true"`
+	Data    []goals.Goal `json:"data"`
 }

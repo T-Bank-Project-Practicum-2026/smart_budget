@@ -72,10 +72,22 @@ func respondError(w http.ResponseWriter, err error) {
 		w.Header().Set("Retry-After", "900")
 		writeError(w, 429, "too_many_attempts")
 
+	case errors.Is(err, importer.ErrOperationNotFound):
+		writeError(w, 404, "operation_not_found")
+
+	case errors.Is(err, importer.ErrUnknownCategory):
+		writeError(w, 400, "unknown_category")
+
+	case errors.Is(err, importer.ErrInvalidCursor):
+		writeError(w, 400, "invalid_cursor")
+
+	case errors.Is(err, importer.ErrExpenseOverflow):
+		writeError(w, 422, "expense_overflow")
+
 	case errors.Is(err, importer.ErrFileTooLarge):
 		writeError(w, 413, "file_too_large")
 
-	case errors.Is(err, importer.ErrInvalidIdempotencyKey):
+	case errors.Is(err, importer.ErrInvalidIdempotencyKey), errors.Is(err, goals.ErrInvalidContributionKey):
 		writeError(w, 400, "invalid_idempotency_key")
 
 	case errors.Is(err, importer.ErrImportNotFound):
@@ -104,6 +116,9 @@ func respondError(w http.ResponseWriter, err error) {
 
 	case errors.Is(err, goals.ErrGoalLimitExceeded):
 		writeError(w, 400, "goal_limit_exceeded")
+
+	case errors.Is(err, goals.ErrContributionConflict):
+		writeError(w, 409, "idempotency_conflict")
 
 	case errors.Is(err, goals.ErrGoalNotFound):
 		writeError(w, 404, "goal_not_found")

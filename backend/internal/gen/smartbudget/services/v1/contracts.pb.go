@@ -242,6 +242,7 @@ type DeleteSubscriptionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Endpoint      string                 `protobuf:"bytes,2,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
+	SessionId     string                 `protobuf:"bytes,3,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -286,6 +287,13 @@ func (x *DeleteSubscriptionRequest) GetUserId() string {
 func (x *DeleteSubscriptionRequest) GetEndpoint() string {
 	if x != nil {
 		return x.Endpoint
+	}
+	return ""
+}
+
+func (x *DeleteSubscriptionRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
 	}
 	return ""
 }
@@ -422,10 +430,12 @@ const file_smartbudget_services_v1_contracts_proto_rawDesc = "" +
 	"\bendpoint\x18\x04 \x01(\tR\bendpoint\x12\x16\n" +
 	"\x06p256dh\x18\x05 \x01(\tR\x06p256dh\x12\x12\n" +
 	"\x04auth\x18\x06 \x01(\tR\x04auth\"\x1c\n" +
-	"\x1aUpsertSubscriptionResponse\"P\n" +
+	"\x1aUpsertSubscriptionResponse\"o\n" +
 	"\x19DeleteSubscriptionRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1a\n" +
-	"\bendpoint\x18\x02 \x01(\tR\bendpoint\"\x1c\n" +
+	"\bendpoint\x18\x02 \x01(\tR\bendpoint\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x03 \x01(\tR\tsessionId\"\x1c\n" +
 	"\x1aDeleteSubscriptionResponse\"\xa5\x01\n" +
 	"\x15NotificationRequested\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +

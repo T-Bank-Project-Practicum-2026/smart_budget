@@ -64,7 +64,7 @@ func TestSubscriptionRPCAndPublicAdapter(t *testing.T) {
 		t.Fatalf("foreign overwrite: %v", err)
 	}
 
-	remove := connect.NewRequest(&servicesv1.DeleteSubscriptionRequest{UserId: "foreign", Endpoint: req.Msg.Endpoint})
+	remove := connect.NewRequest(&servicesv1.DeleteSubscriptionRequest{UserId: "foreign", SessionId: "session", Endpoint: req.Msg.Endpoint})
 	remove.Header().Set("Authorization", "Bearer internal-test-token")
 	if _, err := client.DeleteSubscription(t.Context(), remove); err != nil {
 		t.Fatal(err)
@@ -75,6 +75,20 @@ func TestSubscriptionRPCAndPublicAdapter(t *testing.T) {
 	}
 
 	req.Msg.UserId = "u"
+	req.Msg.SessionId = "replacement"
+	if _, err := client.UpsertSubscription(t.Context(), req); err != nil {
+		t.Fatal(err)
+	}
+
+	remove.Msg.UserId = "u"
+	if _, err := client.DeleteSubscription(t.Context(), remove); err != nil {
+		t.Fatal(err)
+	}
+
+	if scalar(t, db, "SELECT count(*) FROM notifications.subscriptions WHERE session_id='replacement'") != 1 {
+		t.Fatal("stale session deleted the replacement subscription")
+	}
+
 	req.Msg.SessionExpiresAt = nil
 	if _, err := client.UpsertSubscription(t.Context(), req); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("missing expiry: %v", err)

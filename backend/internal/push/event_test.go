@@ -92,3 +92,13 @@ func TestRejectInvalidWireEvents(t *testing.T) {
 		}
 	}
 }
+
+func TestRejectNullInEventText(t *testing.T) {
+	message := &servicesv1.NotificationRequested{
+		Id: "event", UserId: "user", Title: "title", Body: "invalid\x00text",
+		CreatedAt: timestamppb.New(time.Date(2026, 10, 22, 0, 0, 0, 0, time.UTC)),
+	}
+	if err := validate(message); err == nil {
+		t.Fatal("accepted text containing a null character")
+	}
+}

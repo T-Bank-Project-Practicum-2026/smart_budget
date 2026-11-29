@@ -3,7 +3,9 @@ package push
 import (
 	"errors"
 	servicesv1 "smart_budget/internal/gen/smartbudget/services/v1"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -77,6 +79,12 @@ func fromMessage(message *servicesv1.NotificationRequested) (Event, error) {
 func validate(message *servicesv1.NotificationRequested) error {
 	if message.Id == "" || len(message.Id) > 100 || message.UserId == "" || len(message.UserId) > 100 || message.Title == "" || len(message.Title) > 200 || len(message.Body) > 1000 || message.CreatedAt.CheckValid() != nil || message.CreatedAt.AsTime().IsZero() {
 		return errors.New("invalid push event")
+	}
+
+	for _, field := range []string{message.Id, message.UserId, message.Title, message.Body} {
+		if !utf8.ValidString(field) || strings.ContainsRune(field, 0) {
+			return errors.New("invalid push event")
+		}
 	}
 
 	return nil

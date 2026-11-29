@@ -40,6 +40,7 @@ message UpsertSubscriptionResponse {}
 message DeleteSubscriptionRequest {
   string user_id = 1;
   string endpoint = 2;
+  string session_id = 3;
 }
 
 message DeleteSubscriptionResponse {}

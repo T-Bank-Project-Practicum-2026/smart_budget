@@ -29,11 +29,16 @@ RETURNING id,user_id,expires_at;
 -- name: RevokeAuthSession :exec
 UPDATE app.auth_sessions SET revoked_at=now() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL;
 
--- name: RevokeRefreshToken :exec
-UPDATE app.auth_sessions SET revoked_at=now() WHERE refresh_hash=$1 AND revoked_at IS NULL;
+-- name: RememberRotatedRefreshToken :exec
+INSERT INTO app.rotated_refresh_tokens (refresh_hash, session_id) VALUES ($1, $2);
 
--- name: RefreshOwner :one
-SELECT user_id FROM app.auth_sessions WHERE refresh_hash=$1;
+-- name: FindSessionForLogout :one
+SELECT current_session.id, current_session.user_id FROM app.auth_sessions AS current_session WHERE current_session.refresh_hash = sqlc.arg(refresh_hash)
+UNION ALL
+SELECT s.id, s.user_id FROM app.rotated_refresh_tokens AS r
+JOIN app.auth_sessions AS s ON s.id = r.session_id
+WHERE r.refresh_hash = sqlc.arg(refresh_hash)
+LIMIT 1;
 
 -- name: CountAuthAttempt :one
 INSERT INTO app.auth_attempts(email_hash,attempts) VALUES($1,1)

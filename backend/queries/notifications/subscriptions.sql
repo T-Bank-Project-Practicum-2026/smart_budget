@@ -1,5 +1,5 @@
 -- name: DeleteUserSubscription :exec
-DELETE FROM notifications.subscriptions WHERE user_id=$1 AND endpoint=$2;
+DELETE FROM notifications.subscriptions WHERE user_id=$1 AND endpoint=$2 AND session_id=$3;
 
 -- name: DeleteSubscription :exec
 DELETE FROM notifications.subscriptions WHERE id=$1;
