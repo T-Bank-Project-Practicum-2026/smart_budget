@@ -55,4 +55,20 @@
   & input {
     width: 100%;
   }
+
+  & div {
+    width: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: aqua;
+
+    & span {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+    }
+  }
 }

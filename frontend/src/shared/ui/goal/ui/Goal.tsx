@@ -19,6 +19,7 @@ export type GoalProps = {
   accumulated: number;
   total: number;
   monthly: number;
+  percent: number;
   isExample?: boolean;
 };
 
@@ -30,6 +31,7 @@ export default function Goal({
   monthly,
   total,
   isExample = false,
+  percent,
 }: GoalProps) {
   return (
     <div className={styles.container}>
@@ -38,7 +40,11 @@ export default function Goal({
       </div>
       <div className={styles.title}>
         <h3>{title}</h3>
-        <CategoryBadge image={Percent} color="#FF0000" title="12.43/100.00" />
+        <CategoryBadge
+          image={Percent}
+          color="#FF0000"
+          title={`${percent.toFixed(2)}/100.00`}
+        />
       </div>
       <div className={styles.info_container}>
         <div className={styles.row}>
@@ -78,7 +84,7 @@ export default function Goal({
       </div>
 
       <div className={styles.progressbar}>
-        <div style={{ width: "3%" }} />
+        <div style={{ width: `${percent}%` }} />
       </div>
 
       {isExample === true && (

@@ -29,20 +29,22 @@ export function GoalsPage() {
             <Goal
               image={GoalCar}
               title="Машина"
-              accumulated={300000}
+              accumulated={0}
               total={1500000}
               deadline={1825785465}
               monthly={10000}
               isExample={true}
+              percent={0}
             />
             <Goal
               image={GoalFlat}
               title="Квартира"
-              accumulated={12581528}
+              accumulated={0}
               total={100000000}
               deadline={1725785465}
               monthly={120000}
               isExample={true}
+              percent={0}
             />
             <Goal
               image={GoalFlat}
@@ -52,6 +54,7 @@ export function GoalsPage() {
               deadline={1729785465}
               monthly={10000}
               isExample={true}
+              percent={0}
             />
           </div>
         </section>

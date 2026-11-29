@@ -1,5 +1,5 @@
 import { Modal } from "@/shared/ui/Modal/Modal";
-import { useState } from "react";
+import { ChangeEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./CreateGoalModal.module.scss";
 import Button from "@/shared/ui/Button";
@@ -14,7 +14,7 @@ export type CreateGoalModalProps = {
 export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
   const [title, setTitle] = useState<string>("");
   const [total, setTotal] = useState(10000);
-  const [accumulated, setAccumulated] = useState(0);
+  const [accumulated, setAccumulated] = useState<string>("0");
   const [deadline, setDeadline] = useState<string>(
     new Date().toLocaleDateString(),
   );
@@ -24,6 +24,13 @@ export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+  };
+
+  const handleChangeAccumulated = (e: ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
+
+    const formatted = raw.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    setAccumulated(formatted);
   };
 
   return (
@@ -43,27 +50,32 @@ export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
 
         <div className={styles.row}>
           <span>Необходимо накопить</span>
-          <input
-            placeholder="Сумма"
-            type="number"
-            onChange={(e) => {
-              setAccumulated(Number(e.target.value));
-            }}
-            value={accumulated}
-          />
+          <div>
+            <input
+              placeholder="Сумма"
+              type="text"
+              onChange={(e) => {
+                handleChangeAccumulated(e);
+              }}
+              value={accumulated}
+            />
+            <span>₽</span>
+          </div>
         </div>
 
         <div className={styles.row}>
           <span>Уже накоплено</span>
-
-          <input
-            placeholder="Уже накоплено"
-            type="number"
-            onChange={(e) => {
-              setTotal(Number(e.target.value));
-            }}
-            value={total}
-          />
+          <div>
+            <input
+              placeholder="0"
+              type="text"
+              onChange={(e) => {
+                handleChangeAccumulated(e);
+              }}
+              value={accumulated}
+            />
+            <span>₽</span>
+          </div>
         </div>
 
         <div className={styles.row}>
@@ -81,7 +93,7 @@ export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
 
         <div className={styles.actions}>
           <Button type="submit" image={SaveIcon}>
-            Сохранить
+            Создать
           </Button>
         </div>
       </form>
