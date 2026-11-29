@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"smart_budget/internal/auth"
+	"smart_budget/internal/goals"
 	"smart_budget/internal/importer"
 	"smart_budget/internal/push"
 )
@@ -91,4 +92,14 @@ type SubscriptionInput struct {
 
 type UnsubscribeInput struct {
 	Endpoint string `json:"endpoint" format:"uri"`
+}
+
+type GoalResponse struct {
+	Success bool       `json:"success" example:"true"`
+	Data    goals.Goal `json:"data"`
+}
+
+type GoalsResponse struct {
+	Success bool         `json:"success" example:"true"`
+	Data    []goals.Goal `json:"data"`
 }

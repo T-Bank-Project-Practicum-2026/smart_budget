@@ -56,11 +56,12 @@ components:
     goals.CreateInput:
       properties:
         deadline:
+          format: date-time
           type: string
         name:
           type: string
         targetKopecks:
-          type: integer
+          type: string
       required:
       - name
       - targetKopecks
@@ -70,17 +71,18 @@ components:
         createdAt:
           type: string
         currentKopecks:
-          type: integer
+          type: string
         deadline:
+          format: date-time
           type: string
         id:
           type: string
         name:
           type: string
         recommendedMonthlyKopecks:
-          type: integer
+          type: [string, "null"]
         targetKopecks:
-          type: integer
+          type: string
         updatedAt:
           type: string
       required:
@@ -95,7 +97,7 @@ components:
     goals.ProgressInput:
       properties:
         amountKopecks:
-          type: integer
+          type: string
       required:
       - amountKopecks
       type: object
@@ -342,6 +344,31 @@ components:
           type: boolean
       required:
       - error
+      - success
+      type: object
+    server.GoalResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/goals.Goal'
+        success:
+          example: true
+          type: boolean
+      required:
+      - data
+      - success
+      type: object
+    server.GoalsResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/goals.Goal'
+          type: array
+          uniqueItems: false
+        success:
+          example: true
+          type: boolean
+      required:
+      - data
       - success
       type: object
     server.ImportResponse:
@@ -842,9 +869,7 @@ paths:
           content:
             application/json:
               schema:
-                items:
-                  $ref: '#/components/schemas/goals.Goal'
-                type: array
+                $ref: '#/components/schemas/server.GoalsResponse'
           description: Список целей
         default:
           content:
@@ -888,7 +913,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/goals.Goal'
+                $ref: '#/components/schemas/server.GoalResponse'
           description: Цель создана
         default:
           content:
@@ -925,8 +950,12 @@ paths:
         schema:
           type: string
       responses:
-        "204":
-          description: Выполнено, без тела ответа
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.SuccessResponse'
+          description: Выполнено
         default:
           content:
             application/json:
@@ -948,6 +977,14 @@ paths:
         name: id
         required: true
         schema:
+          type: string
+      - description: Ключ повторного взноса
+        in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          maxLength: 100
+          minLength: 16
           type: string
       - description: Защита от CSRF
         in: header
@@ -976,8 +1013,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/goals.Goal'
+                $ref: '#/components/schemas/server.GoalResponse'
           description: Обновлённая цель
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Ключ уже использован с другой суммой или аккаунт сменился
         default:
           content:
             application/json:

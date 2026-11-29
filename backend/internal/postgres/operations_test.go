@@ -3,6 +3,7 @@ package postgres_test
 import (
 	"smart_budget/internal/db/apidb"
 	"smart_budget/internal/importer"
+	"smart_budget/internal/tbankcsv"
 	"smart_budget/internal/testutil"
 	"strings"
 	"sync"
@@ -105,5 +106,59 @@ func TestOperationsFromCSV(t *testing.T) {
  (SELECT count(*) FROM app.operations WHERE user_id='b')`).Scan(&importsCount, &operationsCount)
 	if err != nil || importsCount != 0 || operationsCount != 0 {
 		t.Fatalf("rollback: imports=%d operations=%d err=%v", importsCount, operationsCount, err)
+	}
+}
+
+func TestCSVLegacyKeyAndInvalidText(t *testing.T) {
+	pool := testutil.Database(t)
+	ctx := t.Context()
+	if _, err := pool.Exec(ctx, "INSERT INTO app.users(id,email,password_hash) VALUES ('u','u@example.test','unused')"); err != nil {
+		t.Fatal(err)
+	}
+
+	first := "Счёт;*1234;31.10.2026 22:00:00;-100;RUB;Ок;Продукты;5411;Магазин;Да\n"
+	parsed, err := tbankcsv.Parse(strings.NewReader(csvHeader + first))
+	if err != nil || len(parsed.Rows) != 1 {
+		t.Fatalf("fixture: %+v, %v", parsed, err)
+	}
+
+	svc := importer.New(pool)
+	if _, _, err := svc.Import(ctx, "u", importer.Input{Data: []byte(csvHeader + first)}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := pool.Exec(ctx, "UPDATE app.operations SET external_id=$1 WHERE user_id='u'", parsed.Rows[0].LegacyExternalID); err != nil {
+		t.Fatal(err)
+	}
+
+	category := "groceries"
+	rows, err := svc.ListOperations(ctx, "u")
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("legacy fixture: %+v, %v", rows, err)
+	}
+
+	originalID := rows[0].ID
+	if _, err := svc.ChangeOperationCategory(ctx, "u", originalID, &category); err != nil {
+		t.Fatal(err)
+	}
+
+	other := strings.Replace(first, ";Магазин;", ";Кафе;", 1)
+	invalid := strings.Replace(first, ";Магазин;", ";invalid\xff;", 1)
+	mccConflict := strings.Replace(first, ";5411;", ";5412;", 1)
+	input := importer.Input{Data: []byte(csvHeader + mccConflict + first + other + invalid)}
+	result, _, err := svc.Import(ctx, "u", input)
+	if err != nil || result.ImportedRows != 1 || result.DuplicateRows != 1 || result.ConflictRows != 1 || result.FailedRows != 1 {
+		t.Fatalf("import: %+v, %v", result, err)
+	}
+
+	result, _, err = svc.Import(ctx, "u", input)
+	if err != nil || result.ImportedRows != 0 || result.DuplicateRows != 2 {
+		t.Fatalf("replay: %+v, %v", result, err)
+	}
+
+	var preserved bool
+
+	if err := pool.QueryRow(ctx, "SELECT category_id='groceries' AND category_manual FROM app.operations WHERE id=$1", originalID).Scan(&preserved); err != nil || !preserved {
+		t.Fatalf("legacy category: %t, %v", preserved, err)
 	}
 }

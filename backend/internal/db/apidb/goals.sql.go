@@ -8,6 +8,8 @@ package apidb
 import (
 	"context"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const countUserGoals = `-- name: CountUserGoals :one
@@ -58,6 +60,21 @@ func (q *Queries) CreateGoal(ctx context.Context, arg CreateGoalParams) (AppGoal
 	return i, err
 }
 
+const createGoalContribution = `-- name: CreateGoalContribution :exec
+INSERT INTO app.goal_contributions (goal_id, request_key, amount_kopecks) VALUES ($1, $2, $3)
+`
+
+type CreateGoalContributionParams struct {
+	GoalID        string
+	RequestKey    pgtype.Text
+	AmountKopecks int64
+}
+
+func (q *Queries) CreateGoalContribution(ctx context.Context, arg CreateGoalContributionParams) error {
+	_, err := q.db.Exec(ctx, createGoalContribution, arg.GoalID, arg.RequestKey, arg.AmountKopecks)
+	return err
+}
+
 const deleteGoal = `-- name: DeleteGoal :exec
 DELETE FROM app.goals
 WHERE id = $1 AND user_id = $2
@@ -71,6 +88,47 @@ type DeleteGoalParams struct {
 func (q *Queries) DeleteGoal(ctx context.Context, arg DeleteGoalParams) error {
 	_, err := q.db.Exec(ctx, deleteGoal, arg.ID, arg.UserID)
 	return err
+}
+
+const getGoal = `-- name: GetGoal :one
+SELECT id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at FROM app.goals WHERE id = $1 AND user_id = $2
+`
+
+type GetGoalParams struct {
+	ID     string
+	UserID string
+}
+
+func (q *Queries) GetGoal(ctx context.Context, arg GetGoalParams) (AppGoal, error) {
+	row := q.db.QueryRow(ctx, getGoal, arg.ID, arg.UserID)
+	var i AppGoal
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.TargetKopecks,
+		&i.CurrentKopecks,
+		&i.Deadline,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getGoalContribution = `-- name: GetGoalContribution :one
+SELECT amount_kopecks FROM app.goal_contributions WHERE goal_id = $1 AND request_key = $2
+`
+
+type GetGoalContributionParams struct {
+	GoalID     string
+	RequestKey pgtype.Text
+}
+
+func (q *Queries) GetGoalContribution(ctx context.Context, arg GetGoalContributionParams) (int64, error) {
+	row := q.db.QueryRow(ctx, getGoalContribution, arg.GoalID, arg.RequestKey)
+	var amount_kopecks int64
+	err := row.Scan(&amount_kopecks)
+	return amount_kopecks, err
 }
 
 const getUserGoals = `-- name: GetUserGoals :many
@@ -106,6 +164,42 @@ func (q *Queries) GetUserGoals(ctx context.Context, userID string) ([]AppGoal, e
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockGoal = `-- name: LockGoal :one
+SELECT id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at FROM app.goals WHERE id = $1 AND user_id = $2 FOR UPDATE
+`
+
+type LockGoalParams struct {
+	ID     string
+	UserID string
+}
+
+func (q *Queries) LockGoal(ctx context.Context, arg LockGoalParams) (AppGoal, error) {
+	row := q.db.QueryRow(ctx, lockGoal, arg.ID, arg.UserID)
+	var i AppGoal
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.TargetKopecks,
+		&i.CurrentKopecks,
+		&i.Deadline,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const lockGoalOwner = `-- name: LockGoalOwner :one
+SELECT timezone FROM app.users WHERE id = $1 FOR NO KEY UPDATE
+`
+
+func (q *Queries) LockGoalOwner(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, lockGoalOwner, id)
+	var timezone string
+	err := row.Scan(&timezone)
+	return timezone, err
 }
 
 const updateGoalProgress = `-- name: UpdateGoalProgress :one

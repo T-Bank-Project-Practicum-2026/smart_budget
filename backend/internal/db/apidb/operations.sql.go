@@ -24,7 +24,7 @@ func (q *Queries) CategoryExists(ctx context.Context, id string) (bool, error) {
 }
 
 const findOperationsByExternalIDs = `-- name: FindOperationsByExternalIDs :many
-SELECT external_id,row_hash FROM app.operations
+SELECT external_id,row_hash,merchant FROM app.operations
 WHERE user_id=$1 AND external_id = ANY($2::text[])
 `
 
@@ -36,6 +36,7 @@ type FindOperationsByExternalIDsParams struct {
 type FindOperationsByExternalIDsRow struct {
 	ExternalID string
 	RowHash    string
+	Merchant   string
 }
 
 func (q *Queries) FindOperationsByExternalIDs(ctx context.Context, arg FindOperationsByExternalIDsParams) ([]FindOperationsByExternalIDsRow, error) {
@@ -47,7 +48,7 @@ func (q *Queries) FindOperationsByExternalIDs(ctx context.Context, arg FindOpera
 	var items []FindOperationsByExternalIDsRow
 	for rows.Next() {
 		var i FindOperationsByExternalIDsRow
-		if err := rows.Scan(&i.ExternalID, &i.RowHash); err != nil {
+		if err := rows.Scan(&i.ExternalID, &i.RowHash, &i.Merchant); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

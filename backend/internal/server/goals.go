@@ -14,7 +14,7 @@ import (
 // @Param X-CSRF-Protection header string true "Защита от CSRF" Enums(1)
 // @Param X-Account-ID header string false "ID пользователя. Если не совпадает с сессией — ошибка 409"
 // @Security accessCookie
-// @Success 201 {object} goals.Goal "Цель создана"
+// @Success 201 {object} GoalResponse "Цель создана"
 // @Failure default {object} ErrorResponse "Ошибка запроса"
 // @Router /api/v1/goals [post]
 func (s *Server) createGoal(w http.ResponseWriter, r *http.Request) {
@@ -40,7 +40,7 @@ func (s *Server) createGoal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, goal)
+	writeSuccess(w, http.StatusCreated, goal)
 }
 
 // @Summary Список целей пользователя
@@ -49,7 +49,7 @@ func (s *Server) createGoal(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Param X-Account-ID header string false "ID пользователя. Если не совпадает с сессией — ошибка 409"
 // @Security accessCookie
-// @Success 200 {array} goals.Goal "Список целей"
+// @Success 200 {object} GoalsResponse "Список целей"
 // @Failure default {object} ErrorResponse "Ошибка запроса"
 // @Router /api/v1/goals [get]
 func (s *Server) listGoals(w http.ResponseWriter, r *http.Request) {
@@ -67,7 +67,7 @@ func (s *Server) listGoals(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, items)
+	writeSuccess(w, http.StatusOK, items)
 }
 
 // @Summary Пополнить цель
@@ -76,11 +76,13 @@ func (s *Server) listGoals(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Accept json
 // @Param id path string true "ID цели"
+// @Param Idempotency-Key header string true "Ключ повторного взноса" minLength(16) maxLength(100)
+// @Failure 409 {object} ErrorResponse "Ключ уже использован с другой суммой или аккаунт сменился"
 // @Param body body goals.ProgressInput true "Сумма пополнения в копейках"
 // @Param X-CSRF-Protection header string true "Защита от CSRF" Enums(1)
 // @Param X-Account-ID header string false "ID пользователя. Если не совпадает с сессией — ошибка 409"
 // @Security accessCookie
-// @Success 200 {object} goals.Goal "Обновлённая цель"
+// @Success 200 {object} GoalResponse "Обновлённая цель"
 // @Failure default {object} ErrorResponse "Ошибка запроса"
 // @Router /api/v1/goals/{id}/progress [patch]
 func (s *Server) addGoalProgress(w http.ResponseWriter, r *http.Request) {
@@ -99,14 +101,14 @@ func (s *Server) addGoalProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	goal, err := s.Goals.AddProgress(r.Context(), userID, r.PathValue("id"), input)
+	goal, err := s.Goals.AddProgress(r.Context(), userID, r.PathValue("id"), r.Header.Get("Idempotency-Key"), input)
 	if err != nil {
 		respondError(w, err)
 
 		return
 	}
 
-	writeJSON(w, http.StatusOK, goal)
+	writeSuccess(w, http.StatusOK, goal)
 }
 
 // @Summary Удалить цель
@@ -117,7 +119,7 @@ func (s *Server) addGoalProgress(w http.ResponseWriter, r *http.Request) {
 // @Param X-CSRF-Protection header string true "Защита от CSRF" Enums(1)
 // @Param X-Account-ID header string false "ID пользователя. Если не совпадает с сессией — ошибка 409"
 // @Security accessCookie
-// @Success 204 "Выполнено, без тела ответа"
+// @Success 200 {object} SuccessResponse "Выполнено"
 // @Failure default {object} ErrorResponse "Ошибка запроса"
 // @Router /api/v1/goals/{id} [delete]
 func (s *Server) deleteGoal(w http.ResponseWriter, r *http.Request) {
@@ -134,5 +136,5 @@ func (s *Server) deleteGoal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent)
+	writeSuccess(w, http.StatusOK, nil)
 }

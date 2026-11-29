@@ -37,11 +37,11 @@ func (s *Service) UpsertSubscription(ctx context.Context, req *connect.Request[s
 
 func (s *Service) DeleteSubscription(ctx context.Context, req *connect.Request[servicesv1.DeleteSubscriptionRequest]) (*connect.Response[servicesv1.DeleteSubscriptionResponse], error) {
 	m := req.Msg
-	if !rpc.ValidID(m.UserId) || m.Endpoint == "" || len(m.Endpoint) > 4096 {
+	if !rpc.ValidID(m.UserId) || !rpc.ValidID(m.SessionId) || m.Endpoint == "" || len(m.Endpoint) > 4096 {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid subscription"))
 	}
 
-	if err := notificationsdb.New(s.DB).DeleteUserSubscription(ctx, notificationsdb.DeleteUserSubscriptionParams{UserID: m.UserId, Endpoint: m.Endpoint}); err != nil {
+	if err := notificationsdb.New(s.DB).DeleteUserSubscription(ctx, notificationsdb.DeleteUserSubscriptionParams{UserID: m.UserId, Endpoint: m.Endpoint, SessionID: m.SessionId}); err != nil {
 		app.LogError("subscriptions.delete", err)
 
 		return nil, connect.NewError(connect.CodeUnavailable, errors.New("subscription unavailable"))

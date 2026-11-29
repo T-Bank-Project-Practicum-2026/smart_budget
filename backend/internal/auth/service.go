@@ -156,12 +156,18 @@ func (s *Service) Refresh(ctx context.Context, refresh string) (Session, error) 
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	replacement := rand.Text() + rand.Text()
-	row, err := apidb.New(tx).RotateRefreshToken(ctx, apidb.RotateRefreshTokenParams{OldHash: Hash(refresh), NewHash: Hash(replacement)})
+	oldHash := Hash(refresh)
+	q := apidb.New(tx)
+	row, err := q.RotateRefreshToken(ctx, apidb.RotateRefreshTokenParams{OldHash: oldHash, NewHash: Hash(replacement)})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Session{}, ErrUnauthorized
 	}
 
 	if err != nil {
+		return Session{}, err
+	}
+
+	if err := q.RememberRotatedRefreshToken(ctx, apidb.RememberRotatedRefreshTokenParams{RefreshHash: oldHash, SessionID: row.ID}); err != nil {
 		return Session{}, err
 	}
 
@@ -192,17 +198,20 @@ func (s *Service) Logout(ctx context.Context, access, refresh, expectedUser stri
 	}
 
 	if refresh != "" {
-		owner, err := q.RefreshOwner(ctx, Hash(refresh))
+		// Один снимок БД видит хеш либо в сессии, либо в истории ротаций.
+		session, err := q.FindSessionForLogout(ctx, Hash(refresh))
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
 
-		if err == nil && expectedUser != "" && owner != expectedUser {
-			return ErrAccountChanged
-		}
+		if err == nil {
+			if expectedUser != "" && session.UserID != expectedUser {
+				return ErrAccountChanged
+			}
 
-		if err := q.RevokeRefreshToken(ctx, Hash(refresh)); err != nil {
-			return err
+			if err := q.RevokeAuthSession(ctx, apidb.RevokeAuthSessionParams(session)); err != nil {
+				return err
+			}
 		}
 	}
 

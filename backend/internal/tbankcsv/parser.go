@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -58,17 +59,18 @@ var (
 
 // Row — нормализованная операция-расход из выписки.
 type Row struct {
-	Line           int
-	AccountName    string
-	CardMask       string
-	OccurredAt     time.Time
-	AmountKopecks  int64
-	Currency       string
-	Merchant       string
-	MCC            string
-	SourceCategory string
-	ExternalID     string
-	RowHash        string
+	Line             int
+	AccountName      string
+	CardMask         string
+	OccurredAt       time.Time
+	AmountKopecks    int64
+	Currency         string
+	Merchant         string
+	MCC              string
+	SourceCategory   string
+	LegacyExternalID string
+	ExternalID       string
+	RowHash          string
 }
 
 type RowError struct {
@@ -210,6 +212,12 @@ func mapHeader(record []string) (columns, error) {
 }
 
 func parseRecord(record []string, columns columns) (Row, bool, error) {
+	for _, value := range record {
+		if !utf8.ValidString(value) || strings.ContainsRune(value, 0) {
+			return Row{}, false, errors.New("некорректный текст в строке")
+		}
+	}
+
 	status := normalizeSpace(field(record, columns.status))
 
 	switch {
@@ -277,7 +285,7 @@ func parseRecord(record []string, columns columns) (Row, bool, error) {
 		MCC:            mcc,
 		SourceCategory: category,
 	}
-	row.ExternalID, row.RowHash = deriveKeys(row)
+	row.LegacyExternalID, row.ExternalID, row.RowHash = deriveKeys(row)
 
 	return row, false, nil
 }
@@ -292,7 +300,7 @@ func skipCategory(category string) bool {
 	}
 }
 
-func deriveKeys(row Row) (string, string) {
+func deriveKeys(row Row) (string, string, string) {
 	identity := strings.Join([]string{
 		sourceKeyName,
 		row.AccountName,
@@ -308,7 +316,9 @@ func deriveKeys(row Row) (string, string) {
 		row.MCC,
 	}, keySeparator)
 
-	return sourceKeyPrefix + hashString(identity), hashString(content)
+	legacyID := sourceKeyPrefix + hashString(identity)
+
+	return legacyID, "tbank_csv_v2:" + hashString(legacyID+keySeparator+row.Merchant), hashString(content)
 }
 
 func hashString(value string) string {

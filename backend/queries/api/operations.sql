@@ -1,5 +1,5 @@
 -- name: FindOperationsByExternalIDs :many
-SELECT external_id,row_hash FROM app.operations
+SELECT external_id,row_hash,merchant FROM app.operations
 WHERE user_id=$1 AND external_id = ANY(sqlc.arg(external_ids)::text[]);
 
 -- name: InsertOperation :exec

@@ -34,16 +34,17 @@ func (q *Queries) DeleteSubscription(ctx context.Context, id string) error {
 }
 
 const deleteUserSubscription = `-- name: DeleteUserSubscription :exec
-DELETE FROM notifications.subscriptions WHERE user_id=$1 AND endpoint=$2
+DELETE FROM notifications.subscriptions WHERE user_id=$1 AND endpoint=$2 AND session_id=$3
 `
 
 type DeleteUserSubscriptionParams struct {
-	UserID   string
-	Endpoint string
+	UserID    string
+	Endpoint  string
+	SessionID string
 }
 
 func (q *Queries) DeleteUserSubscription(ctx context.Context, arg DeleteUserSubscriptionParams) error {
-	_, err := q.db.Exec(ctx, deleteUserSubscription, arg.UserID, arg.Endpoint)
+	_, err := q.db.Exec(ctx, deleteUserSubscription, arg.UserID, arg.Endpoint, arg.SessionID)
 	return err
 }
 

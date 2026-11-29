@@ -86,7 +86,7 @@ func (s *Server) subscription(w http.ResponseWriter, r *http.Request) {
 
 	client := servicesv1connect.NewSubscriptionsServiceClient(rpc.Client(s.Client), s.NotificationsURL)
 	if r.Method == http.MethodDelete {
-		req := connect.NewRequest(&servicesv1.DeleteSubscriptionRequest{UserId: identity.UserID, Endpoint: input.Endpoint})
+		req := connect.NewRequest(&servicesv1.DeleteSubscriptionRequest{UserId: identity.UserID, SessionId: identity.ID, Endpoint: input.Endpoint})
 		req.Header().Set("Authorization", "Bearer "+s.Token)
 		_, err = client.DeleteSubscription(ctx, req)
 	} else {
