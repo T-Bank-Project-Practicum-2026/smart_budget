@@ -1,6 +1,6 @@
 import React from "react";
 import { formatCurrency } from "../../../lib/format-currency";
-import styles from "./Goal.module.scss";
+import styles from "./GoalCard.module.scss";
 import CalendarClock from "@shared/ui/logo/calendar-clock.svg";
 import BanknoteArrowDown from "@shared/ui/logo/banknote-arrow-down.svg";
 import Wallet from "@shared/ui/logo/wallet.svg";
@@ -23,7 +23,7 @@ export type GoalProps = {
   isExample?: boolean;
 };
 
-export default function Goal({
+export function GoalCard({
   image,
   title,
   deadline,

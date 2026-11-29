@@ -1,0 +1,92 @@
+import { formatCurrency } from "../../../lib/format-currency";
+import styles from "./GoalRow.module.scss";
+import CalendarClock from "@shared/ui/logo/calendar-clock.svg";
+import BanknoteArrowDown from "@shared/ui/logo/banknote-arrow-down.svg";
+import Wallet from "@shared/ui/logo/wallet.svg";
+import Trash from "@shared/ui/logo/trash.svg";
+import Edit from "@shared/ui/logo/square-pen.svg";
+import Button from "../../Button";
+import { CategoryBadge } from "@/entities/category";
+import Percent from "@shared/ui/logo/percent.svg";
+import HandCoins from "@shared/ui/logo/hand-coins.svg";
+import Plus from "@shared/ui/logo/plus.svg";
+import type { GoalProps } from "./GoalCard";
+
+export function GoalRow({
+  title,
+  deadline,
+  accumulated,
+  monthly,
+  total,
+  isExample = false,
+  percent,
+}: GoalProps) {
+  return (
+    <div className={styles.container}>
+      {/* Левая часть: заголовок + прогресс */}
+      <div className={styles.main}>
+        <div className={styles.title}>
+          <h3>{title}</h3>
+          <CategoryBadge
+            image={Percent}
+            color="#FF0000"
+            title={`${percent.toFixed(2)}/100.00`}
+          />
+        </div>
+      </div>
+
+      {/* Правая часть: метрики */}
+      <div className={styles.info_container}>
+        <div className={styles.row}>
+          <div className={styles.row_title}>
+            <img src={CalendarClock} />
+            <span>Срок:</span>
+          </div>
+          <span>
+            {new Date(deadline * 1000).toLocaleDateString("ru-RU", {
+              day: "numeric",
+              month: "numeric",
+              year: "numeric",
+            })}
+          </span>
+        </div>
+        <div className={styles.row}>
+          <div className={styles.row_title}>
+            <img src={BanknoteArrowDown} />
+            <span>Накоплено:</span>
+          </div>
+          <span>{formatCurrency(accumulated)}</span>
+        </div>
+        <div className={styles.row}>
+          <div className={styles.row_title}>
+            <img src={Wallet} />
+            <span>Цель:</span>
+          </div>
+          <span>{formatCurrency(total)}</span>
+        </div>
+        <div className={styles.row}>
+          <div className={styles.row_title}>
+            <img src={HandCoins} />
+            <span>Рек. взнос:</span>
+          </div>
+          <span>{formatCurrency(monthly)} / месяц</span>
+        </div>
+      </div>
+
+      {/* Кнопки */}
+      {isExample === true && (
+        <Button image={Plus} style={styles.example_button}>
+          Добавить цель
+        </Button>
+      )}
+
+      {isExample === false && (
+        <div className={styles.buttons}>
+          <Button image={BanknoteArrowDown} />
+          <Button image={Edit} />
+          <Button image={Trash} />
+        </div>
+      )}
+    </div>
+  );
+}
