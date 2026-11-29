@@ -72,6 +72,18 @@ func respondError(w http.ResponseWriter, err error) {
 		w.Header().Set("Retry-After", "900")
 		writeError(w, 429, "too_many_attempts")
 
+	case errors.Is(err, importer.ErrOperationNotFound):
+		writeError(w, 404, "operation_not_found")
+
+	case errors.Is(err, importer.ErrUnknownCategory):
+		writeError(w, 400, "unknown_category")
+
+	case errors.Is(err, importer.ErrInvalidCursor):
+		writeError(w, 400, "invalid_cursor")
+
+	case errors.Is(err, importer.ErrExpenseOverflow):
+		writeError(w, 422, "expense_overflow")
+
 	case errors.Is(err, importer.ErrFileTooLarge):
 		writeError(w, 413, "file_too_large")
 

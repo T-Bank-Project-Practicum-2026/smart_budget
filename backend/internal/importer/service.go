@@ -12,7 +12,6 @@ import (
 	"smart_budget/internal/db/apidb"
 	"smart_budget/internal/tbankcsv"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -58,6 +57,7 @@ type Import struct {
 }
 
 type Operation struct {
+	CategoryID *string   `json:"categoryId" extensions:"x-nullable" example:"groceries"`
 	ID         string    `json:"id"`
 	ExternalID string    `json:"externalId"`
 	OccurredAt time.Time `json:"occurredAt" format:"date-time"`
@@ -310,32 +310,6 @@ func (s *Service) ListImports(ctx context.Context, userID string) ([]Import, err
 	}
 
 	return imports, nil
-}
-
-func (s *Service) ListOperations(ctx context.Context, userID string) ([]Operation, error) {
-	rows, err := apidb.New(s.db).ListOperations(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	operations := make([]Operation, 0, len(rows))
-
-	for _, row := range rows {
-		operations = append(operations, Operation{
-			ID:         row.ID,
-			ExternalID: row.ExternalID,
-			OccurredAt: row.OccurredAt.UTC(),
-			Month:      row.Month.Time.Format("2006-01"),
-			Amount:     strconv.FormatInt(row.AmountKopecks, 10),
-			Currency:   row.Currency,
-			Merchant:   row.Merchant,
-			MCC:        row.Mcc,
-			ImportID:   row.ImportID,
-			CreatedAt:  row.CreatedAt.UTC(),
-		})
-	}
-
-	return operations, nil
 }
 
 func (s *Service) replay(ctx context.Context, userID, key string) (Import, bool, error) {

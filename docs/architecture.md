@@ -4,7 +4,7 @@
 
 Пересборка схемы из корня с Graphviz: `dot -Tpng docs/diagrams/architecture.dot -o docs/diagrams/architecture.png`.
 
-На backend реализованы регистрация и вход по email/паролю, JWT-сессии, демо Web Push и ручной импорт CSV T-Bank с сохранением операций. Есть базовые таблицы `users`, `auth_sessions`, `ledger_periods`, `audit_log`, `imports` и `operations`. Остальные финансовые модули ниже описывают план.
+На backend реализованы регистрация и вход по email/паролю, JWT-сессии, демо Web Push и ручной импорт CSV T-Bank с сохранением операций. Есть базовые таблицы `users`, `auth_sessions`, `ledger_periods`, `audit_log`, `imports` и `operations`. Также реализованы стартовый справочник категорий, список операций с пагинацией и фильтрами, ручная смена категории с аудитом и месячная сводка расходов. Остальные финансовые модули ниже описывают план.
 
 ## Стек
 

@@ -22,6 +22,7 @@ import (
 )
 
 // @Summary Подписка на push
+// @Description Сохраните подписку, созданную браузером через PushManager. Сервер связывает её с текущей сессией.
 // @Tags Push-уведомления
 // @Accept json
 // @Produce json
@@ -37,6 +38,7 @@ func (s *Server) subscribe(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Отписка от push
+// @Description Удаляет подписку текущей сессии на сервере. Для отключения на устройстве также вызовите unsubscribe() в браузере.
 // @Tags Push-уведомления
 // @Accept json
 // @Produce json
@@ -52,6 +54,7 @@ func (s *Server) unsubscribe(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Публичный VAPID-ключ
+// @Description Передайте ключ в PushManager.subscribe как applicationServerKey после получения разрешения на уведомления.
 // @Tags Push-уведомления
 // @Produce json
 // @Success 200 {object} PublicKeySuccessResponse "Публичный ключ"
@@ -112,7 +115,7 @@ func (s *Server) subscription(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Тестовое уведомление
-// @Description Добавляет уведомление в очередь, не чаще раза в 10 секунд. Повторный запрос с тем же Idempotency-Key возвращает тот же ID.
+// @Description Добавляет уведомление в очередь, не чаще раза в 10 секунд. Повторный запрос с тем же Idempotency-Key возвращает тот же ID. Ответ 202 подтверждает запись в очередь. Доставка push в браузер происходит асинхронно.
 // @Tags Уведомления
 // @Produce json
 // @Security accessCookie
@@ -211,7 +214,7 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary Последние 20 уведомлений
-// @Description Сначала новые.
+// @Description История для центра уведомлений. Данные читаются из PostgreSQL и доступны независимо от браузерной подписки. Сначала новые. Сейчас источник записей — тестовые уведомления.
 // @Tags Уведомления
 // @Produce json
 // @Security accessCookie

@@ -14,7 +14,31 @@ swag init \
   --dir internal/server,internal/auth,internal/importer,internal/push,internal/runtime,internal/tbankcsv,internal/goals \
   --parseInternal --requiredByDefault --outputTypes yaml \
   --output "$output"
-{ echo '# Чтобы обновить этот файл, запустите make swagger.'; cat "$output/swagger.yaml"; } > "$output/openapi.yaml"
+# Swaggo выводит маркер x-nullable. В OpenAPI 3.1 нужен union типов JSON Schema.
+{
+  echo '# Чтобы обновить этот файл, запустите make swagger.'
+  awk '
+    /^[[:space:]]+x-nullable: true$/ {
+      match($0, /^[[:space:]]+/)
+      indent = substr($0, 1, RLENGTH)
+      if (previous != indent "type: string") {
+        print "Ожидался тип string перед x-nullable" > "/dev/stderr"
+        failed = 1
+        exit 1
+      }
+      print indent "type: [string, \"null\"]"
+      previous = ""
+      next
+    }
+    {
+      if (NR > 1 && previous != "") print previous
+      previous = $0
+    }
+    END {
+      if (!failed && previous != "") print previous
+    }
+  ' "$output/swagger.yaml"
+} > "$output/openapi.yaml"
 
 if [ "$mode" = check ]; then
   diff -u ../api/openapi.yaml "$output/openapi.yaml" || {
