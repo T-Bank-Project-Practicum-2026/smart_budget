@@ -4,14 +4,19 @@ import { formatCurrency } from "../../lib/format-currency";
 import { CategoryBadge } from "../../../entities/category";
 import image from "./chevron-down.svg";
 
-export default function ExpensesHeader() {
+export type ExpensesHeaderProps = {
+  date: string;
+  total: number;
+};
+
+export default function ExpensesHeader({ date, total }: ExpensesHeaderProps) {
   return (
     <div className={styles.container}>
       <div className={styles.title}>
         <div>
           <img src={image} />
         </div>
-        <h2>Сегодня</h2>
+        <h2>{date}</h2>
         <div className={styles.categories}>
           <CategoryBadge
             className={styles.category}
@@ -30,7 +35,7 @@ export default function ExpensesHeader() {
           />
         </div>
       </div>
-      <a>- {formatCurrency(14000)}</a>
+      <a>- {formatCurrency(total)}</a>
     </div>
   );
 }

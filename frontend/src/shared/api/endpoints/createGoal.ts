@@ -1,13 +1,23 @@
-import { GET } from "../client";
+// src/shared/api/endpoints/createGoal.ts
+import { POST } from "../client";
 
 export type GoalDto = {
-  deadline: Date;
+  deadline: string;
   name: string;
   targetKopecks: string;
 };
 
-export type Goal = {};
+export type GoalResponse = {
+  createdAt: string;
+  currentKopecks: string;
+  deadline: string;
+  id: string;
+  name: string;
+  recommendedMonthlyKopecks: string;
+  targetKopecks: string;
+  updatedAt: string;
+};
 
 export function createGoal(goalDto: GoalDto) {
-  return GET<GoalDto>("/v1/goals");
+  return POST<GoalResponse>("/v1/goals", goalDto);
 }

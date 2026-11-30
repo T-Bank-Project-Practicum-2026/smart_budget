@@ -1,11 +1,11 @@
-import { formatCurrency } from "../../../lib/format-currency";
+import { formatCurrency } from "../../../shared/lib/format-currency";
 import styles from "./GoalRow.module.scss";
 import CalendarClock from "@shared/ui/logo/calendar-clock.svg";
 import BanknoteArrowDown from "@shared/ui/logo/banknote-arrow-down.svg";
 import Wallet from "@shared/ui/logo/wallet.svg";
 import Trash from "@shared/ui/logo/trash.svg";
 import Edit from "@shared/ui/logo/square-pen.svg";
-import Button from "../../Button";
+import Button from "../../../shared/ui/Button";
 import { CategoryBadge } from "@/entities/category";
 import Percent from "@shared/ui/logo/percent.svg";
 import HandCoins from "@shared/ui/logo/hand-coins.svg";
@@ -13,6 +13,7 @@ import Plus from "@shared/ui/logo/plus.svg";
 import type { GoalProps } from "./GoalCard";
 
 export function GoalRow({
+  id,
   title,
   deadline,
   accumulated,
@@ -20,6 +21,7 @@ export function GoalRow({
   total,
   isExample = false,
   percent,
+  onProgress,
 }: GoalProps) {
   return (
     <div className={styles.container}>
@@ -82,7 +84,7 @@ export function GoalRow({
 
       {isExample === false && (
         <div className={styles.buttons}>
-          <Button image={BanknoteArrowDown} />
+          <Button image={BanknoteArrowDown} onClick={() => onProgress?.(id)} />
           <Button image={Edit} />
           <Button image={Trash} />
         </div>

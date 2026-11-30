@@ -4,33 +4,57 @@ import { useNavigate } from "react-router-dom";
 import styles from "./CreateGoalModal.module.scss";
 import Button from "@/shared/ui/Button";
 import SaveIcon from "../../../shared/ui/logo/save.svg";
-import { useTbankImport } from "@/features/imports/api/useTbankImport";
+import { useCreateGoal } from "../api/useCreateGoal";
 
 export type CreateGoalModalProps = {
   isOpen: boolean;
   onClose: () => void;
 };
 
+// "1 234 567" -> "1234567"
+const parseAmountToKopecks = (formatted: string): string => {
+  const rubles = Number(formatted.replace(/\D/g, "") || "0");
+  return String(rubles * 100);
+};
+
 export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
   const [title, setTitle] = useState<string>("");
-  const [total, setTotal] = useState(10000);
-  const [accumulated, setAccumulated] = useState<string>("0");
+  const [target, setTarget] = useState<string>(""); // сумма цели
+  const [accumulated, setAccumulated] = useState<string>("0"); // уже накоплено
   const [deadline, setDeadline] = useState<string>(
-    new Date().toLocaleDateString(),
+    new Date().toISOString().slice(0, 10),
   );
 
-  //   const { mutate, isPending, error } = useTbankImport();
   const navigate = useNavigate();
+  const { mutate, isPending, error } = useCreateGoal();
+
+  const handleChangeAmount =
+    (setter: (v: string) => void) => (e: ChangeEvent<HTMLInputElement>) => {
+      const raw = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
+      const formatted = raw.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      setter(formatted);
+    };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-  };
+    if (!title.trim()) return;
 
-  const handleChangeAccumulated = (e: ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
-
-    const formatted = raw.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-    setAccumulated(formatted);
+    mutate(
+      {
+        name: title.trim(),
+        deadline: new Date(deadline).toISOString(),
+        targetKopecks: parseAmountToKopecks(target),
+      },
+      {
+        onSuccess: () => {
+          setTitle("");
+          setTarget("");
+          setAccumulated("0");
+          onClose();
+          navigate("/goals");
+        },
+      },
+    );
   };
 
   return (
@@ -41,9 +65,7 @@ export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
           <input
             placeholder="Название"
             type="text"
-            onChange={(e) => {
-              setTitle(e.target.value);
-            }}
+            onChange={(e) => setTitle(e.target.value)}
             value={title}
           />
         </div>
@@ -54,25 +76,9 @@ export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
             <input
               placeholder="Сумма"
               type="text"
-              onChange={(e) => {
-                handleChangeAccumulated(e);
-              }}
-              value={accumulated}
-            />
-            <span>₽</span>
-          </div>
-        </div>
-
-        <div className={styles.row}>
-          <span>Уже накоплено</span>
-          <div>
-            <input
-              placeholder="0"
-              type="text"
-              onChange={(e) => {
-                handleChangeAccumulated(e);
-              }}
-              value={accumulated}
+              inputMode="numeric"
+              onChange={handleChangeAmount(setTarget)}
+              value={target}
             />
             <span>₽</span>
           </div>
@@ -80,20 +86,19 @@ export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
 
         <div className={styles.row}>
           <span>Срок</span>
-
           <input
             placeholder="Срок"
             type="date"
-            onChange={(e) => {
-              setDeadline(e.target.value);
-            }}
+            onChange={(e) => setDeadline(e.target.value)}
             value={deadline}
           />
         </div>
 
+        {error && <p className={styles.error}>Не удалось создать цель</p>}
+
         <div className={styles.actions}>
-          <Button type="submit" image={SaveIcon}>
-            Создать
+          <Button type="submit" image={SaveIcon} isDisabled={isPending}>
+            {isPending ? "Создаём..." : "Создать"}
           </Button>
         </div>
       </form>

@@ -1,18 +1,19 @@
 import React from "react";
-import { formatCurrency } from "../../../lib/format-currency";
+import { formatCurrency } from "../../../shared/lib/format-currency";
 import styles from "./GoalCard.module.scss";
 import CalendarClock from "@shared/ui/logo/calendar-clock.svg";
 import BanknoteArrowDown from "@shared/ui/logo/banknote-arrow-down.svg";
 import Wallet from "@shared/ui/logo/wallet.svg";
 import Trash from "@shared/ui/logo/trash.svg";
 import Edit from "@shared/ui/logo/square-pen.svg";
-import Button from "../../Button";
+import Button from "../../../shared/ui/Button";
 import { CategoryBadge } from "@/entities/category";
 import Percent from "@shared/ui/logo/percent.svg";
 import HandCoins from "@shared/ui/logo/hand-coins.svg";
 import Plus from "@shared/ui/logo/plus.svg";
 
 export type GoalProps = {
+  id: string;
   image: string;
   title: string;
   deadline: number;
@@ -21,9 +22,11 @@ export type GoalProps = {
   monthly: number;
   percent: number;
   isExample?: boolean;
+  onProgress?: (id: string) => void;
 };
 
 export function GoalCard({
+  id,
   image,
   title,
   deadline,
@@ -32,6 +35,7 @@ export function GoalCard({
   total,
   isExample = false,
   percent,
+  onProgress,
 }: GoalProps) {
   return (
     <div className={styles.container}>
@@ -95,7 +99,7 @@ export function GoalCard({
 
       {isExample === false && (
         <div className={styles.buttons}>
-          <Button image={BanknoteArrowDown} />
+          <Button image={BanknoteArrowDown} onClick={() => onProgress?.(id)} />
           <Button image={Edit} />
           <Button image={Trash} />
         </div>
