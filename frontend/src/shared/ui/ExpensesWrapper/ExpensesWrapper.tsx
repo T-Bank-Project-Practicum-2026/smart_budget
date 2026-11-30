@@ -6,13 +6,13 @@ import { ExpensesBody } from "../ExpensesBody";
 export default function ExpensesWrapper() {
   return (
     <div className={styles.container}>
-      <ExpensesHeader />
+      {/* <ExpensesHeader />
       <div className={styles.content}>
         <ExpensesBody />
         <ExpensesBody />
         <ExpensesBody />
         <ExpensesBody />
-      </div>
+      </div> */}
     </div>
   );
 }

@@ -5,4 +5,9 @@ export const QueryKeys = {
   me: getKey("me", "QUERY"),
   imports: getKey("imports", "QUERY"),
   importTBank: getKey("importTBank", "MUTATION"),
+  createGoal: getKey("crateGoal", "MUTATION"),
+  progressGoal: getKey("progressGoal", "MUTATION"),
+  goals: getKey("goals", "QUERY"),
+  expenses: getKey("expenses", "QUERY"),
+  operations: getKey("operations", "QUERY"),
 };

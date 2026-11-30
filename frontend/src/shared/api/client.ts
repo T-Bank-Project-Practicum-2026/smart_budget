@@ -28,11 +28,12 @@ function refreshSession(): Promise<boolean> {
 }
 
 async function request<T>(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   endpoint: string,
   body?: unknown,
   accountId?: string,
   retried = false,
+  extraHeaders?: Record<string, string>,
 ): Promise<T> {
   const headers = new Headers({
     Accept: "application/json",
@@ -41,6 +42,12 @@ async function request<T>(
 
   if (accountId) {
     headers.set("X-Account-ID", accountId);
+  }
+
+  if (extraHeaders) {
+    for (const [k, v] of Object.entries(extraHeaders)) {
+      headers.set(k, v);
+    }
   }
 
   let payload: BodyInit | undefined;
@@ -80,7 +87,7 @@ async function request<T>(
     !retried &&
     (await refreshSession())
   ) {
-    return request<T>(method, endpoint, body, accountId, true);
+    return request<T>(method, endpoint, body, accountId, true, extraHeaders);
   }
 
   if (!response.ok || json?.success === false) {
@@ -106,6 +113,16 @@ export function POST<T>(
   endpoint: string,
   body?: unknown,
   accountId?: string,
+  headers?: Record<string, string>,
 ): Promise<T> {
-  return request<T>("POST", endpoint, body, accountId);
+  return request<T>("POST", endpoint, body, accountId, false, headers);
+}
+
+export function PATCH<T>(
+  endpoint: string,
+  body?: unknown,
+  accountId?: string,
+  headers?: Record<string, string>,
+): Promise<T> {
+  return request<T>("PATCH", endpoint, body, accountId, false, headers);
 }

@@ -26,7 +26,7 @@ section {
 .buttons {
   display: flex;
   flex-direction: row;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   gap: 8px;
 }
@@ -36,5 +36,38 @@ section {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+}
+
+.example_title {
+  text-align: center;
+}
+
+.selector {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--color-gray-2);
+  border-radius: var(--border-radius);
+
+  & div {
+    background-color: var(--color-gray-1);
+    padding: 4px;
+    border-radius: 6px;
+    cursor: pointer;
+
+    & img {
+      height: 1lh;
+      width: 1lh;
+    }
+  }
+}
+
+.goals_list {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
