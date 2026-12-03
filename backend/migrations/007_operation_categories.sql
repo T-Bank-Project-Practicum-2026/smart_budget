@@ -1,5 +1,5 @@
 -- +goose Up
-CREATE TABLE app.categories (
+CREATE TABLE IF NOT EXISTS app.categories (
     id text PRIMARY KEY,
     name text NOT NULL UNIQUE,
     color text NOT NULL CHECK (color ~ '^#[0-9A-Fa-f]{6}$')
@@ -25,4 +25,4 @@ CREATE INDEX ON app.operations (user_id, occurred_at DESC, id DESC);
 -- +goose Down
 DROP INDEX app.operations_user_id_occurred_at_id_idx;
 ALTER TABLE app.operations DROP COLUMN category_id, DROP COLUMN category_manual;
-DROP TABLE app.categories;
+DROP TABLE IF EXISTS app.categories;

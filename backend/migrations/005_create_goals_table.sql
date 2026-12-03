@@ -1,6 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
-CREATE TABLE app.goals (
+CREATE TABLE IF NOT EXISTS app.goals (
     id text PRIMARY KEY,
     user_id text NOT NULL REFERENCES app.users(id),
     name text NOT NULL CHECK (btrim(name) <> ''),
@@ -18,4 +18,4 @@ CREATE INDEX ON app.goals(user_id, created_at DESC, id DESC);
 GRANT SELECT, INSERT, UPDATE, DELETE ON app.goals TO budget_api;
 
 -- +goose Down
-DROP TABLE app.goals;
+DROP TABLE IF EXISTS app.goals;
