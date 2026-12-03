@@ -1,5 +1,5 @@
 -- +goose Up
-CREATE TABLE notifications.subscriptions (
+CREATE TABLE IF NOT EXISTS notifications.subscriptions (
  id text PRIMARY KEY,
  user_id text NOT NULL,
  endpoint text NOT NULL UNIQUE,
@@ -11,13 +11,13 @@ CREATE TABLE notifications.subscriptions (
 );
 CREATE INDEX ON notifications.subscriptions(user_id);
 CREATE INDEX ON notifications.subscriptions(expires_at);
-CREATE TABLE notifications.inbox (
+CREATE TABLE IF NOT EXISTS notifications.inbox (
  id text PRIMARY KEY,
  payload jsonb NOT NULL,
  received_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ON notifications.inbox(received_at);
-CREATE TABLE notifications.jobs (
+CREATE TABLE IF NOT EXISTS notifications.jobs (
  event_id text NOT NULL REFERENCES notifications.inbox(id),
  subscription_id text NOT NULL REFERENCES notifications.subscriptions(id) ON DELETE CASCADE,
  state text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','sending','delivered','failed')),
@@ -30,7 +30,7 @@ CREATE TABLE notifications.jobs (
  PRIMARY KEY (event_id, subscription_id)
 );
 CREATE INDEX ON notifications.jobs(next_at) WHERE state IN ('pending','sending');
-CREATE TABLE notifications.rejected_events (
+CREATE TABLE IF NOT EXISTS notifications.rejected_events (
  topic text NOT NULL,
  partition integer NOT NULL,
  record_offset bigint NOT NULL,
@@ -43,4 +43,4 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON notifications.subscriptions, notificatio
 GRANT SELECT, INSERT, DELETE ON notifications.inbox, notifications.rejected_events TO budget_notifications;
 
 -- +goose Down
-DROP TABLE notifications.jobs, notifications.inbox, notifications.subscriptions, notifications.rejected_events;
+DROP TABLE IF EXISTS notifications.jobs, notifications.inbox, notifications.subscriptions, notifications.rejected_events;

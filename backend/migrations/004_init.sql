@@ -10,7 +10,7 @@ DO $$ BEGIN
 END $$;
 -- +goose StatementEnd
 
-CREATE TABLE app.users (
+CREATE TABLE IF NOT EXISTS app.users (
  id text PRIMARY KEY,
  email text NOT NULL UNIQUE,
  password_hash text NOT NULL,
@@ -20,7 +20,7 @@ CREATE TABLE app.users (
  CHECK (email = lower(btrim(email)) AND length(email) BETWEEN 3 AND 254)
 );
 
-CREATE TABLE app.auth_sessions (
+CREATE TABLE IF NOT EXISTS app.auth_sessions (
  id text PRIMARY KEY,
  user_id text NOT NULL REFERENCES app.users(id),
  refresh_hash text NOT NULL UNIQUE,
@@ -33,14 +33,14 @@ CREATE INDEX ON app.auth_sessions(user_id);
 CREATE INDEX ON app.auth_sessions(expires_at);
 CREATE INDEX ON app.auth_sessions(revoked_at) WHERE revoked_at IS NOT NULL;
 
-CREATE TABLE app.auth_attempts (
+CREATE TABLE IF NOT EXISTS app.auth_attempts (
  email_hash text PRIMARY KEY,
  window_start timestamptz NOT NULL DEFAULT now(),
  attempts integer NOT NULL CHECK (attempts > 0)
 );
 CREATE INDEX ON app.auth_attempts(window_start);
 
-CREATE TABLE app.notifications (
+CREATE TABLE IF NOT EXISTS app.notifications (
  id text PRIMARY KEY,
  user_id text NOT NULL REFERENCES app.users(id),
  request_key text NOT NULL,
@@ -50,7 +50,7 @@ CREATE TABLE app.notifications (
  UNIQUE(user_id, request_key)
 );
 CREATE INDEX ON app.notifications(user_id, created_at DESC, id DESC);
-CREATE TABLE app.outbox (
+CREATE TABLE IF NOT EXISTS app.outbox (
  id text PRIMARY KEY REFERENCES app.notifications(id),
  payload jsonb NOT NULL,
  created_at timestamptz NOT NULL DEFAULT now(),
@@ -63,14 +63,14 @@ CREATE TABLE app.outbox (
 CREATE INDEX outbox_pending_idx ON app.outbox(next_at, created_at) WHERE published_at IS NULL AND failed_at IS NULL;
 CREATE INDEX ON app.outbox(published_at) WHERE published_at IS NOT NULL;
 
-CREATE TABLE app.ledger_periods (
+CREATE TABLE IF NOT EXISTS app.ledger_periods (
  user_id text NOT NULL REFERENCES app.users(id),
  month date NOT NULL CHECK (extract(day FROM month) = 1),
  timezone text NOT NULL,
  created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY (user_id, month)
 );
-CREATE TABLE app.audit_log (
+CREATE TABLE IF NOT EXISTS app.audit_log (
  id text PRIMARY KEY,
  user_id text NOT NULL REFERENCES app.users(id),
  actor_id text NOT NULL REFERENCES app.users(id),
@@ -83,7 +83,7 @@ CREATE TABLE app.audit_log (
 );
 CREATE INDEX ON app.audit_log(user_id, created_at DESC, id);
 
-CREATE TABLE app.imports (
+CREATE TABLE IF NOT EXISTS app.imports (
     id text PRIMARY KEY,
     user_id text NOT NULL REFERENCES app.users(id),
     idempotency_key text CHECK (idempotency_key IS NULL OR length(idempotency_key) BETWEEN 16 AND 100),
@@ -106,7 +106,7 @@ CREATE TABLE app.imports (
 CREATE INDEX ON app.imports(user_id, created_at DESC, id DESC);
 CREATE INDEX ON app.imports(user_id, file_hash);
 
-CREATE TABLE app.operations (
+CREATE TABLE IF NOT EXISTS app.operations (
     id text PRIMARY KEY,
     user_id text NOT NULL REFERENCES app.users(id),
     import_id text NOT NULL REFERENCES app.imports(id),
@@ -132,6 +132,6 @@ GRANT SELECT, UPDATE, DELETE ON app.outbox TO budget_worker;
 GRANT SELECT, DELETE ON app.auth_sessions, app.auth_attempts TO budget_worker;
 
 -- +goose Down
-DROP TABLE app.operations, app.imports;
-DROP TABLE app.outbox, app.notifications, app.audit_log, app.ledger_periods, app.auth_attempts, app.auth_sessions, app.users;
+DROP TABLE IF EXISTS app.operations, app.imports;
+DROP TABLE IF EXISTS app.outbox, app.notifications, app.audit_log, app.ledger_periods, app.auth_attempts, app.auth_sessions, app.users;
 DROP SCHEMA app;
