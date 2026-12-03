@@ -183,7 +183,7 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 		}
 	}
 
-	importedRows := 0
+	operations := make([]apidb.InsertOperationsParams, 0, len(candidates))
 
 	for _, candidate := range candidates {
 		previous, found := existing[candidate.row.ExternalID]
@@ -204,7 +204,7 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 			continue
 		}
 
-		if err := q.InsertOperation(ctx, apidb.InsertOperationParams{
+		operations = append(operations, apidb.InsertOperationsParams{
 			ID:            rand.Text(),
 			UserID:        userID,
 			ImportID:      importID,
@@ -216,14 +216,20 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 			Merchant:      candidate.row.Merchant,
 			Mcc:           candidate.row.MCC,
 			RowHash:       candidate.row.RowHash,
-		}); err != nil {
-			return Import{}, false, err
-		}
+		})
 
 		existing[candidate.row.ExternalID] = apidb.FindOperationsByExternalIDsRow{
 			RowHash: candidate.row.RowHash, Merchant: candidate.row.Merchant,
 		}
-		importedRows++
+	}
+
+	var importedRows int64
+
+	if len(operations) > 0 {
+		importedRows, err = q.InsertOperations(ctx, operations)
+		if err != nil {
+			return Import{}, false, err
+		}
 	}
 
 	errorsJSON, err := json.Marshal(collected.errors)

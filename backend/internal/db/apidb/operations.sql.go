@@ -152,12 +152,7 @@ func (q *Queries) GetOperation(ctx context.Context, arg GetOperationParams) (App
 	return i, err
 }
 
-const insertOperation = `-- name: InsertOperation :exec
-INSERT INTO app.operations(id,user_id,import_id,external_id,occurred_at,month,amount_kopecks,currency,merchant,mcc,row_hash)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-`
-
-type InsertOperationParams struct {
+type InsertOperationsParams struct {
 	ID            string
 	UserID        string
 	ImportID      string
@@ -169,23 +164,6 @@ type InsertOperationParams struct {
 	Merchant      string
 	Mcc           string
 	RowHash       string
-}
-
-func (q *Queries) InsertOperation(ctx context.Context, arg InsertOperationParams) error {
-	_, err := q.db.Exec(ctx, insertOperation,
-		arg.ID,
-		arg.UserID,
-		arg.ImportID,
-		arg.ExternalID,
-		arg.OccurredAt,
-		arg.Month,
-		arg.AmountKopecks,
-		arg.Currency,
-		arg.Merchant,
-		arg.Mcc,
-		arg.RowHash,
-	)
-	return err
 }
 
 const listCategories = `-- name: ListCategories :many
