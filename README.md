@@ -25,6 +25,7 @@ Swagger UI: http://localhost:3000/swagger/ — документация и OpenA
 | `make check-swagger` | Проверить актуальность OpenAPI |
 | `make check-generated` | Проверить актуальность SQL-методов, Protobuf и OpenAPI |
 | `make migrate` | Применить SQL-миграции |
+| `make migrate-down` | Откатить последнюю применённую миграцию приложения |
 | `make migrate-status` | Показать состояние миграций |
 
 В GoLand открывайте корень проекта: `go.work` подключает модуль `backend/`. В Settings → Go → Go Modules должна быть включена `Enable Go modules integration`. В Go SDK выберите Go 1.27.1 или новее, как требует `backend/go.mod`.
@@ -50,6 +51,8 @@ Swagger UI: http://localhost:3000/swagger/ — документация и OpenA
 Для отката остановите текущую версию через `make down`, верните предыдущую версию проекта и выполните `make up` с исходным именем Compose-проекта. Она подключит прежние `postgres_data` и `redpanda_data`. Сохраните volumes обеих версий.
 
 Миграции лежат в `backend/migrations/`, SQL-запросы — в `backend/queries/`. После изменения SQL запускайте `make generate`. Применённые миграции не редактируйте.
+
+`make migrate-down` выполняет секцию Goose `Down` последней применённой миграции в истории приложения. У notifications отдельная история. Откат может удалить данные, если этого требует секция `Down`.
 
 ## Redpanda
 

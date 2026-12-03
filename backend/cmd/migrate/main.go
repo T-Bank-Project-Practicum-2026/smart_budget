@@ -26,9 +26,11 @@ func main() {
 }
 
 func run() error {
-	if len(os.Args) != 2 || (os.Args[1] != "up" && os.Args[1] != "status") {
-		return errors.New("usage: migrate up|status")
+	if len(os.Args) != 2 || (os.Args[1] != "up" && os.Args[1] != "down" && os.Args[1] != "status") {
+		return errors.New("usage: migrate up|down|status")
 	}
+
+	command := os.Args[1]
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
@@ -62,7 +64,18 @@ func run() error {
 		return err
 	}
 
-	if os.Args[1] == "up" {
+	if command == "down" {
+		applied, err := provider.Down(ctx)
+		if err != nil {
+			return fmt.Errorf("roll back app migration: %w", err)
+		}
+
+		log.Printf("rolled back app migration: %s", applied.Source.Path)
+
+		return nil
+	}
+
+	if command == "up" {
 		applied, err := provider.Up(ctx)
 		if err != nil {
 			return err
@@ -81,7 +94,7 @@ func run() error {
 		return err
 	}
 
-	if os.Args[1] == "up" {
+	if command == "up" {
 		applied, err := notificationProvider.Up(ctx)
 		if err != nil {
 			return err
