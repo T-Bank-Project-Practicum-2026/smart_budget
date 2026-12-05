@@ -182,6 +182,7 @@ func (s *Server) changeOperationCategory(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	categoryChangesTotal.Inc()
 	writeSuccess(w, http.StatusOK, operation)
 }
 

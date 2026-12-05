@@ -37,6 +37,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	authEventsTotal.WithLabelValues("register").Inc()
 	s.setAuthCookies(w, result.Session)
 	writeSuccess(w, http.StatusCreated, result.User)
 }
@@ -67,6 +68,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	authEventsTotal.WithLabelValues("login").Inc()
 	s.setAuthCookies(w, result.Session)
 	writeSuccess(w, http.StatusOK, result.User)
 }
