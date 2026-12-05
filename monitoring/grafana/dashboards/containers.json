@@ -1,0 +1,37 @@
+{
+  "title": "Smart Budget Containers (CPU & RAM)",
+  "uid": "smart-budget-containers",
+  "timezone": "browser",
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Container CPU Usage (%)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 12, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "label_replace(sum(rate(container_cpu_usage_seconds_total{id=~\"/system.slice/docker-.*|/docker/.*\"}[2m])) by (id) * 100, \"container\", \"$1\", \"id\", \".*docker-([a-z0-9]{12}).*\")",
+          "legendFormat": "{{container}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Container Memory Usage (MB)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 12, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "label_replace(container_memory_usage_bytes{id=~\"/system.slice/docker-.*|/docker/.*\"} / 1024 / 1024, \"container\", \"$1\", \"id\", \".*docker-([a-z0-9]{12}).*\")",
+          "legendFormat": "{{container}}"
+        }
+      ]
+    }
+  ]
+}

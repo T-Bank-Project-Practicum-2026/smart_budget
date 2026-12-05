@@ -36,6 +36,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", app.Health("smart_budget"))
 	mux.HandleFunc("GET /api/ready", app.Ready(s.DB.Ping))
+	mux.Handle("GET /metrics", metricsHandler())
 	mux.HandleFunc("GET /swagger", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/swagger/", http.StatusMovedPermanently)
 	})
@@ -63,7 +64,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/notifications/test", s.send)
 	mux.HandleFunc("GET /api/v1/notifications", s.list)
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return metricsMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if strings.HasPrefix(r.URL.Path, rpcPath) {
 			rpcHandler.ServeHTTP(w, r)
@@ -88,7 +89,7 @@ func (s *Server) Handler() http.Handler {
 		}
 
 		mux.ServeHTTP(w, r)
-	})
+	}))
 }
 
 func New(db *pgxpool.Pool) (*Server, error) {
