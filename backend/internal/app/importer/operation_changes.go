@@ -2,7 +2,6 @@ package importer
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -14,6 +13,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -112,7 +113,7 @@ func (s *Service) CreateOperation(ctx context.Context, userID, key string, input
 	}
 
 	row, err := q.InsertManualOperation(ctx, finance.InsertManualOperationParams{
-		ID: rand.Text(), UserID: userID, OccurredAt: input.OccurredAt, Month: month,
+		ID: uuid.NewString(), UserID: userID, OccurredAt: input.OccurredAt, Month: month,
 		AmountKopecks: amount, Merchant: input.Merchant, MCC: input.MCC, CategoryID: category,
 		CategoryManual: category != nil, Ignored: input.Ignored, CreateKey: key, CreateHash: createHash,
 	})
@@ -345,7 +346,7 @@ func auditOperation(ctx context.Context, q finance.LedgerWriter, userID, id, act
 	}
 
 	return q.CreateAuditEntry(ctx, domain.AuditEntry{
-		ID: rand.Text(), UserID: userID, ActorID: userID, EntityType: "operation", EntityID: id,
+		ID: uuid.NewString(), UserID: userID, ActorID: userID, EntityType: "operation", EntityID: id,
 		Action: action, OldValue: oldValue, NewValue: newValue,
 	})
 }

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -24,8 +25,23 @@ func TestLoginCountsOnlyInvalidCredentials(t *testing.T) {
 	db := testutil.Database(t)
 	service := newAttemptTestService(t, db)
 	input := auth.LoginInput{Email: "person@example.test", Password: "password-correct"}
-	if _, err := service.Register(t.Context(), auth.RegisterInput{LoginInput: input}); err != nil {
+	registered, err := service.Register(t.Context(), auth.RegisterInput{LoginInput: input})
+	if err != nil {
 		t.Fatal(err)
+	}
+
+	active, err := service.Identity(t.Context(), registered.Session.Access)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const version4 = 4
+
+	for _, publicID := range []string{registered.User.ID, active.ID} {
+		parsed, err := uuid.Parse(publicID)
+		if err != nil || parsed.Version() != version4 || parsed.String() != publicID {
+			t.Fatalf("expected public UUIDv4: %q", publicID)
+		}
 	}
 
 	password, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.MinCost)

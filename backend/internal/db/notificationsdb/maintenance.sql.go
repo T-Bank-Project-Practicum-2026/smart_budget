@@ -30,7 +30,7 @@ func (q *Queries) DeliveryStatus(ctx context.Context) (DeliveryStatusRow, error)
 const pruneInbox = `-- name: PruneInbox :execrows
 DELETE FROM notifications.inbox WHERE id IN (
  SELECT i.id FROM notifications.inbox i WHERE i.received_at<now()-interval '30 days'
- AND NOT EXISTS (SELECT 1 FROM notifications.jobs j WHERE j.event_id=i.id) LIMIT 500
+ AND NOT EXISTS (SELECT 1 FROM notifications.jobs j WHERE j.event_id_uuid=i.id_uuid) LIMIT 500
 )
 `
 
@@ -43,8 +43,8 @@ func (q *Queries) PruneInbox(ctx context.Context) (int64, error) {
 }
 
 const pruneJobs = `-- name: PruneJobs :execrows
-DELETE FROM notifications.jobs WHERE (event_id,subscription_id) IN (
- SELECT j.event_id,j.subscription_id FROM notifications.jobs j JOIN notifications.inbox i ON i.id=j.event_id
+DELETE FROM notifications.jobs WHERE (event_id_uuid,subscription_id_uuid) IN (
+ SELECT j.event_id_uuid,j.subscription_id_uuid FROM notifications.jobs j JOIN notifications.inbox i ON i.id_uuid=j.event_id_uuid
  WHERE i.received_at<now()-interval '30 days' LIMIT 500
 )
 `

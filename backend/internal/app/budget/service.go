@@ -2,7 +2,6 @@ package budget
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type Summary struct {
@@ -131,7 +132,7 @@ func (s *Service) Save(ctx context.Context, userID string, month time.Time, inpu
 
 	if string(oldValue) != string(newValue) {
 		if err := q.CreateAuditEntry(ctx, domain.AuditEntry{
-			ID: rand.Text(), UserID: userID, ActorID: userID, EntityType: "budget",
+			ID: uuid.NewString(), UserID: userID, ActorID: userID, EntityType: "budget",
 			EntityID: result.Month, Action: "budget.saved", OldValue: oldValue, NewValue: newValue,
 		}); err != nil {
 			return Summary{}, err
@@ -257,7 +258,7 @@ func CheckThresholds(ctx context.Context, q finance.ThresholdStore, userID strin
 		month := row.Month.Format(domain.MonthLayout)
 		key := month + "/" + row.CategoryID + "/" + strconv.Itoa(int(row.Threshold))
 		event := push.Event{
-			ID: rand.Text(), UserID: userID, Title: "Лимит расходов",
+			ID: uuid.NewString(), UserID: userID, Title: "Лимит расходов",
 			Body:      fmt.Sprintf("Категория «%s»: достигнуто %d%% лимита за %s.", row.Name, row.Threshold, month),
 			CreatedAt: time.Now().UTC(),
 		}

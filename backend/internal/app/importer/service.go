@@ -3,7 +3,6 @@ package importer
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -16,6 +15,8 @@ import (
 	"smart_budget/internal/domain/statement"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -122,7 +123,7 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	q := tx
-	importID := rand.Text()
+	importID := uuid.NewString()
 	if err := q.CreateImport(ctx, finance.CreateImportParams{
 		ID:             importID,
 		UserID:         userID,
@@ -207,7 +208,7 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 		}
 
 		if err := q.InsertOperation(ctx, finance.InsertOperationParams{
-			ID:               rand.Text(),
+			ID:               uuid.NewString(),
 			UserID:           userID,
 			ImportID:         importID,
 			ExternalID:       candidate.row.ExternalID,
@@ -266,7 +267,7 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 	}
 
 	if err := q.CreateAuditEntry(ctx, domain.AuditEntry{
-		ID:         rand.Text(),
+		ID:         uuid.NewString(),
 		UserID:     userID,
 		ActorID:    userID,
 		EntityType: "import",

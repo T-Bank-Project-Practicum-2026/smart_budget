@@ -87,7 +87,7 @@ func (q *Queries) FindImportIDByIdempotencyKey(ctx context.Context, arg FindImpo
 }
 
 const getImport = `-- name: GetImport :one
-SELECT id, user_id, idempotency_key, file_name, file_hash, status, total_rows, imported_rows, skipped_rows, duplicate_rows, conflict_rows, failed_rows, errors, errors_truncated, created_at, finished_at
+SELECT id, user_id, idempotency_key, file_name, file_hash, status, total_rows, imported_rows, skipped_rows, duplicate_rows, conflict_rows, failed_rows, errors, errors_truncated, created_at, finished_at, id_uuid, user_id_uuid
 FROM app.imports WHERE id=$1 AND user_id=$2
 `
 
@@ -116,6 +116,8 @@ func (q *Queries) GetImport(ctx context.Context, arg GetImportParams) (AppImport
 		&i.ErrorsTruncated,
 		&i.CreatedAt,
 		&i.FinishedAt,
+		&i.IDUuid,
+		&i.UserIDUuid,
 	)
 	return i, err
 }
@@ -132,7 +134,7 @@ func (q *Queries) GetUserTimezone(ctx context.Context, id string) (string, error
 }
 
 const listImports = `-- name: ListImports :many
-SELECT id, user_id, idempotency_key, file_name, file_hash, status, total_rows, imported_rows, skipped_rows, duplicate_rows, conflict_rows, failed_rows, errors, errors_truncated, created_at, finished_at
+SELECT id, user_id, idempotency_key, file_name, file_hash, status, total_rows, imported_rows, skipped_rows, duplicate_rows, conflict_rows, failed_rows, errors, errors_truncated, created_at, finished_at, id_uuid, user_id_uuid
 FROM app.imports WHERE user_id=$1 ORDER BY created_at DESC, id DESC LIMIT 50
 `
 
@@ -162,6 +164,8 @@ func (q *Queries) ListImports(ctx context.Context, userID string) ([]AppImport, 
 			&i.ErrorsTruncated,
 			&i.CreatedAt,
 			&i.FinishedAt,
+			&i.IDUuid,
+			&i.UserIDUuid,
 		); err != nil {
 			return nil, err
 		}

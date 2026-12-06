@@ -92,7 +92,7 @@ const findSessionForLogout = `-- name: FindSessionForLogout :one
 SELECT current_session.id, current_session.user_id FROM app.auth_sessions AS current_session WHERE current_session.refresh_hash = $1
 UNION ALL
 SELECT s.id, s.user_id FROM app.rotated_refresh_tokens AS r
-JOIN app.auth_sessions AS s ON s.id = r.session_id
+JOIN app.auth_sessions AS s ON s.id_uuid = r.session_id_uuid
 WHERE r.refresh_hash = $1
 LIMIT 1
 `
@@ -159,7 +159,7 @@ func (q *Queries) GetActiveSession(ctx context.Context, arg GetActiveSessionPara
 
 const getSessionProfile = `-- name: GetSessionProfile :one
 SELECT u.id,u.email,u.timezone,u.created_at FROM app.users u
-JOIN app.auth_sessions s ON s.user_id=u.id
+JOIN app.auth_sessions s ON s.user_id_uuid=u.id_uuid
 WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>now()
 `
 

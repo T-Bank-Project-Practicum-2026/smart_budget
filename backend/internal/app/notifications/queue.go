@@ -2,9 +2,10 @@ package notifications
 
 import (
 	"context"
-	"crypto/rand"
 	"smart_budget/internal/domain/push"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -51,7 +52,7 @@ func (q *Queue) SendTest(ctx context.Context, userID, key string) (string, error
 		}
 
 		event := push.Event{
-			ID: rand.Text(), UserID: userID, Title: "Умный бюджет",
+			ID: uuid.NewString(), UserID: userID, Title: "Умный бюджет",
 			Body: "Тестовое уведомление. Всё работает!", CreatedAt: time.Now().UTC(),
 		}
 		id = event.ID

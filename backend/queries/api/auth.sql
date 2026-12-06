@@ -7,7 +7,7 @@ SELECT id,email,password_hash,timezone,created_at FROM app.users WHERE email=$1;
 
 -- name: GetSessionProfile :one
 SELECT u.id,u.email,u.timezone,u.created_at FROM app.users u
-JOIN app.auth_sessions s ON s.user_id=u.id
+JOIN app.auth_sessions s ON s.user_id_uuid=u.id_uuid
 WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>now();
 
 -- name: CreateAuthSession :exec
@@ -32,7 +32,7 @@ INSERT INTO app.rotated_refresh_tokens (refresh_hash, session_id) VALUES ($1, $2
 SELECT current_session.id, current_session.user_id FROM app.auth_sessions AS current_session WHERE current_session.refresh_hash = sqlc.arg(refresh_hash)
 UNION ALL
 SELECT s.id, s.user_id FROM app.rotated_refresh_tokens AS r
-JOIN app.auth_sessions AS s ON s.id = r.session_id
+JOIN app.auth_sessions AS s ON s.id_uuid = r.session_id_uuid
 WHERE r.refresh_hash = sqlc.arg(refresh_hash)
 LIMIT 1;
 

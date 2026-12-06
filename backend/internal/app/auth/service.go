@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"errors"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type User struct {
@@ -102,7 +104,7 @@ func (s *Service) Register(ctx context.Context, input RegisterInput) (LoginResul
 	var result LoginResult
 
 	err = s.store.WithTransaction(ctx, func(tx Transaction) error {
-		user, err := tx.CreateUser(ctx, rand.Text(), input.Email, hash, input.Timezone)
+		user, err := tx.CreateUser(ctx, uuid.NewString(), input.Email, hash, input.Timezone)
 		if err != nil {
 			return err
 		}
@@ -253,7 +255,7 @@ func (s *Service) Me(ctx context.Context, access string) (User, error) {
 
 func (s *Service) newSession(ctx context.Context, tx Transaction, userID string) (Session, error) {
 	now := time.Now().UTC()
-	id := rand.Text()
+	id := uuid.NewString()
 	access, err := s.tokens.Issue(userID, id, now)
 	if err != nil {
 		return Session{}, err

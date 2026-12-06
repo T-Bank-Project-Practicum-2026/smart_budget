@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"smart_budget/internal/domain/push"
+	"strings"
 
 	wire "github.com/SherClockHolmes/webpush-go"
+	"github.com/google/uuid"
 )
 
 type Sender struct {
@@ -26,7 +28,7 @@ func (s *Sender) Send(ctx context.Context, subscription push.Subscription, event
 
 	response, err := wire.SendNotificationWithContext(sendCtx, body, &sub, &wire.Options{
 		HTTPClient: s.HTTPClient, Subscriber: s.Subject, VAPIDPublicKey: s.PublicKey, VAPIDPrivateKey: s.PrivateKey,
-		TTL: ttl, Topic: event.ID,
+		TTL: ttl, Topic: topic(event.ID),
 	})
 	if response == nil {
 		return 0, "", err
@@ -35,4 +37,12 @@ func (s *Sender) Send(ctx context.Context, subscription push.Subscription, event
 	defer func() { _ = response.Body.Close() }()
 
 	return response.StatusCode, response.Header.Get("Retry-After"), err
+}
+
+func topic(id string) string {
+	if parsed, err := uuid.Parse(id); err == nil && parsed.Version() == 4 && parsed.String() == id {
+		return strings.ReplaceAll(id, "-", "")
+	}
+
+	return id
 }

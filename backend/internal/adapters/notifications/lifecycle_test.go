@@ -116,7 +116,7 @@ func scalar(t *testing.T, db *pgxpool.Pool, query string) int {
 }
 
 func TestSessionDeliveryLifecycle(t *testing.T) {
-	for _, scenario := range []string{"closed_tab", "revoked", "expired", "auth_unavailable"} {
+	for _, scenario := range []string{"closed_tab", "uuid_event", "revoked", "expired", "auth_unavailable"} {
 		t.Run(scenario, func(t *testing.T) {
 			db := testutil.Database(t)
 			api := sessionFixture(t, db)
@@ -125,7 +125,20 @@ func TestSessionDeliveryLifecycle(t *testing.T) {
 			var calls atomic.Int32
 
 			svc := configuredService(t, db, api, &calls)
-			record := eventRecord(t, "event", time.Now())
+			id := "event"
+			if scenario == "uuid_event" {
+				id = "6d181047-c21c-4d7e-b28e-05ecffe8a70c"
+				send := svc.HTTPClient
+				svc.HTTPClient = pushClientFunc(func(r *http.Request) (*http.Response, error) {
+					if got := r.Header.Get("Topic"); got != "6d181047c21c4d7eb28e05ecffe8a70c" {
+						t.Errorf("Web Push Topic = %q", got)
+					}
+
+					return send.Do(r)
+				})
+			}
+
+			record := eventRecord(t, id, time.Now())
 			if err := Accept(t.Context(), svc.Service, record); err != nil {
 				t.Fatal(err)
 			}
@@ -158,7 +171,7 @@ func TestSessionDeliveryLifecycle(t *testing.T) {
 			}
 
 			want := int32(0)
-			if scenario == "closed_tab" {
+			if scenario == "closed_tab" || scenario == "uuid_event" {
 				want = 1
 			}
 

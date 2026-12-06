@@ -25,6 +25,8 @@ type AppGoal struct {
 	Deadline       *time.Time
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	IDUuid         pgtype.UUID
+	UserIDUuid     pgtype.UUID
 }
 
 type AppImport struct {
@@ -44,6 +46,8 @@ type AppImport struct {
 	ErrorsTruncated bool
 	CreatedAt       time.Time
 	FinishedAt      *time.Time
+	IDUuid          pgtype.UUID
+	UserIDUuid      pgtype.UUID
 }
 
 type AppOperation struct {
@@ -67,4 +71,7 @@ type AppOperation struct {
 	OriginalMerchant pgtype.Text
 	CreateKey        pgtype.Text
 	CreateHash       pgtype.Text
+	IDUuid           pgtype.UUID
+	UserIDUuid       pgtype.UUID
+	ImportIDUuid     pgtype.UUID
 }

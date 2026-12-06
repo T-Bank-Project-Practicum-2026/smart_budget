@@ -27,7 +27,7 @@ func (q *Queries) CountUserGoals(ctx context.Context, userID string) (int64, err
 const createGoal = `-- name: CreateGoal :one
 INSERT INTO app.goals (id, user_id, name, target_kopecks, deadline)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at
+RETURNING id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at, id_uuid, user_id_uuid
 `
 
 type CreateGoalParams struct {
@@ -56,6 +56,8 @@ func (q *Queries) CreateGoal(ctx context.Context, arg CreateGoalParams) (AppGoal
 		&i.Deadline,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IDUuid,
+		&i.UserIDUuid,
 	)
 	return i, err
 }
@@ -91,7 +93,7 @@ func (q *Queries) DeleteGoal(ctx context.Context, arg DeleteGoalParams) error {
 }
 
 const getGoal = `-- name: GetGoal :one
-SELECT id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at FROM app.goals WHERE id = $1 AND user_id = $2
+SELECT id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at, id_uuid, user_id_uuid FROM app.goals WHERE id = $1 AND user_id = $2
 `
 
 type GetGoalParams struct {
@@ -111,6 +113,8 @@ func (q *Queries) GetGoal(ctx context.Context, arg GetGoalParams) (AppGoal, erro
 		&i.Deadline,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IDUuid,
+		&i.UserIDUuid,
 	)
 	return i, err
 }
@@ -132,7 +136,7 @@ func (q *Queries) GetGoalContribution(ctx context.Context, arg GetGoalContributi
 }
 
 const getUserGoals = `-- name: GetUserGoals :many
-SELECT id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at FROM app.goals
+SELECT id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at, id_uuid, user_id_uuid FROM app.goals
 WHERE user_id = $1
 ORDER BY created_at DESC
 `
@@ -155,6 +159,8 @@ func (q *Queries) GetUserGoals(ctx context.Context, userID string) ([]AppGoal, e
 			&i.Deadline,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.IDUuid,
+			&i.UserIDUuid,
 		); err != nil {
 			return nil, err
 		}
@@ -167,7 +173,7 @@ func (q *Queries) GetUserGoals(ctx context.Context, userID string) ([]AppGoal, e
 }
 
 const lockGoal = `-- name: LockGoal :one
-SELECT id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at FROM app.goals WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at, id_uuid, user_id_uuid FROM app.goals WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
 type LockGoalParams struct {
@@ -187,6 +193,8 @@ func (q *Queries) LockGoal(ctx context.Context, arg LockGoalParams) (AppGoal, er
 		&i.Deadline,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IDUuid,
+		&i.UserIDUuid,
 	)
 	return i, err
 }
@@ -206,7 +214,7 @@ const updateGoalProgress = `-- name: UpdateGoalProgress :one
 UPDATE app.goals
 SET current_kopecks = current_kopecks + $1, updated_at = now()
 WHERE id = $2 AND user_id = $3
-RETURNING id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at
+RETURNING id, user_id, name, target_kopecks, current_kopecks, deadline, created_at, updated_at, id_uuid, user_id_uuid
 `
 
 type UpdateGoalProgressParams struct {
@@ -227,6 +235,8 @@ func (q *Queries) UpdateGoalProgress(ctx context.Context, arg UpdateGoalProgress
 		&i.Deadline,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.IDUuid,
+		&i.UserIDUuid,
 	)
 	return i, err
 }

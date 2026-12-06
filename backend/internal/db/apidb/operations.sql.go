@@ -134,7 +134,7 @@ func (q *Queries) GetMonthlyExpense(ctx context.Context, arg GetMonthlyExpensePa
 }
 
 const getOperation = `-- name: GetOperation :one
-SELECT id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash FROM app.operations WHERE user_id = $1 AND id = $2
+SELECT id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash, id_uuid, user_id_uuid, import_id_uuid FROM app.operations WHERE user_id = $1 AND id = $2
 `
 
 type GetOperationParams struct {
@@ -166,12 +166,15 @@ func (q *Queries) GetOperation(ctx context.Context, arg GetOperationParams) (App
 		&i.OriginalMerchant,
 		&i.CreateKey,
 		&i.CreateHash,
+		&i.IDUuid,
+		&i.UserIDUuid,
+		&i.ImportIDUuid,
 	)
 	return i, err
 }
 
 const getOperationByCreateKey = `-- name: GetOperationByCreateKey :one
-SELECT id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash FROM app.operations WHERE user_id = $1 AND create_key = $2
+SELECT id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash, id_uuid, user_id_uuid, import_id_uuid FROM app.operations WHERE user_id = $1 AND create_key = $2
 `
 
 type GetOperationByCreateKeyParams struct {
@@ -203,6 +206,9 @@ func (q *Queries) GetOperationByCreateKey(ctx context.Context, arg GetOperationB
 		&i.OriginalMerchant,
 		&i.CreateKey,
 		&i.CreateHash,
+		&i.IDUuid,
+		&i.UserIDUuid,
+		&i.ImportIDUuid,
 	)
 	return i, err
 }
@@ -211,7 +217,7 @@ const insertManualOperation = `-- name: InsertManualOperation :one
 INSERT INTO app.operations(id,user_id,source,occurred_at,month,amount_kopecks,currency,merchant,mcc,category_id,category_manual,ignored,create_key,create_hash)
 VALUES($1,$2,'manual',$3,$4,$5,'RUB',$6,$7,$8,$9,$10,$11,$12)
 ON CONFLICT (user_id, create_key) DO NOTHING
-RETURNING id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash
+RETURNING id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash, id_uuid, user_id_uuid, import_id_uuid
 `
 
 type InsertManualOperationParams struct {
@@ -266,6 +272,9 @@ func (q *Queries) InsertManualOperation(ctx context.Context, arg InsertManualOpe
 		&i.OriginalMerchant,
 		&i.CreateKey,
 		&i.CreateHash,
+		&i.IDUuid,
+		&i.UserIDUuid,
+		&i.ImportIDUuid,
 	)
 	return i, err
 }
@@ -333,7 +342,7 @@ func (q *Queries) ListCategories(ctx context.Context) ([]AppCategory, error) {
 }
 
 const listOperations = `-- name: ListOperations :many
-SELECT o.id, o.user_id, o.import_id, o.external_id, o.occurred_at, o.month, o.amount_kopecks, o.currency, o.merchant, o.mcc, o.row_hash, o.created_at, o.category_id, o.category_manual, o.source, o.ignored, o.deleted_at, o.original_merchant, o.create_key, o.create_hash, COALESCE(c.name, '')::text AS category_name
+SELECT o.id, o.user_id, o.import_id, o.external_id, o.occurred_at, o.month, o.amount_kopecks, o.currency, o.merchant, o.mcc, o.row_hash, o.created_at, o.category_id, o.category_manual, o.source, o.ignored, o.deleted_at, o.original_merchant, o.create_key, o.create_hash, o.id_uuid, o.user_id_uuid, o.import_id_uuid, COALESCE(c.name, '')::text AS category_name
 FROM app.operations AS o
 LEFT JOIN app.categories AS c ON c.id = o.category_id
 WHERE o.user_id = $1
@@ -446,6 +455,9 @@ func (q *Queries) ListOperations(ctx context.Context, arg ListOperationsParams) 
 			&i.AppOperation.OriginalMerchant,
 			&i.AppOperation.CreateKey,
 			&i.AppOperation.CreateHash,
+			&i.AppOperation.IDUuid,
+			&i.AppOperation.UserIDUuid,
+			&i.AppOperation.ImportIDUuid,
 			&i.CategoryName,
 		); err != nil {
 			return nil, err
@@ -464,7 +476,7 @@ SET occurred_at = $3, month = $4, amount_kopecks = $5, merchant = $6, mcc = $7,
     category_id = $8, category_manual = $9, ignored = $10,
     original_merchant = CASE WHEN source = 'tbank_csv' THEN COALESCE(original_merchant, merchant) END
 WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL
-RETURNING id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash
+RETURNING id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash, id_uuid, user_id_uuid, import_id_uuid
 `
 
 type UpdateOperationParams struct {
@@ -515,6 +527,9 @@ func (q *Queries) UpdateOperation(ctx context.Context, arg UpdateOperationParams
 		&i.OriginalMerchant,
 		&i.CreateKey,
 		&i.CreateHash,
+		&i.IDUuid,
+		&i.UserIDUuid,
+		&i.ImportIDUuid,
 	)
 	return i, err
 }

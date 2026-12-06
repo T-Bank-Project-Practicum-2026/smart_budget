@@ -2,7 +2,6 @@ package goals
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"smart_budget/internal/app/finance"
 	domain "smart_budget/internal/domain/finance"
@@ -10,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 const (
@@ -106,7 +107,7 @@ func (s *Service) Create(ctx context.Context, userID string, input CreateInput) 
 	}
 
 	row, err := q.CreateGoal(ctx, finance.CreateGoalParams{
-		ID:            rand.Text(),
+		ID:            uuid.NewString(),
 		UserID:        userID,
 		Name:          name,
 		TargetKopecks: amount,
@@ -205,7 +206,7 @@ func (s *Service) AddProgress(ctx context.Context, userID, goalID, key string, i
 	}
 
 	if err := q.CreateAuditEntry(ctx, domain.AuditEntry{
-		ID: rand.Text(), UserID: userID, ActorID: userID, EntityType: "goal", EntityID: goalID,
+		ID: uuid.NewString(), UserID: userID, ActorID: userID, EntityType: "goal", EntityID: goalID,
 		Action: "goal.contribution_added", OldValue: progressAudit(goal.CurrentKopecks), NewValue: progressAudit(row.CurrentKopecks),
 	}); err != nil {
 		return Goal{}, err
