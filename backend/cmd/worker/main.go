@@ -15,6 +15,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/twmb/franz-go/pkg/kgo"
 )
 
 const dbStartupTimeout = 10 * time.Second
@@ -45,7 +47,7 @@ func run() error {
 		return err
 	}
 
-	client, err := kafka.NewClient(strings.Split(brokers, ","))
+	client, err := kafka.NewClient(strings.Split(brokers, ","), kgo.ClientID("worker"))
 	if err != nil {
 		return err
 	}

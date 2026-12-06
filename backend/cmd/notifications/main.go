@@ -90,5 +90,5 @@ func run() error {
 	sender := &webpush.Sender{HTTPClient: pushClient, PublicKey: settings["VAPID_PUBLIC_KEY"], PrivateKey: settings["VAPID_PRIVATE_KEY"], Subject: settings["VAPID_SUBJECT"]}
 	svc := delivery.New(pgnotifications.New(db), rpc.NewAuthClient(rpcClient, settings["AUTH_API_URL"], token), sender, 0)
 
-	return app.Serve(ctx, notifications.Handler(svc, token, db.Ping), notifications.Consume(svc, client), svc.Deliver, svc.Maintain)
+	return app.Serve(ctx, notifications.Handler(svc, token, db.Ping, client.Ping), notifications.Consume(svc, client), svc.Deliver, svc.Maintain)
 }

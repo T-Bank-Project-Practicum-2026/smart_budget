@@ -83,7 +83,7 @@ APP_ORIGINS=http://localhost:3000,http://localhost:5173,http://192.168.1.10:3000
 
 ## Диагностика
 
-`/api/health` — процесс работает, `/api/ready` — база доступна. Логи — `make logs`, тесты — `make test`. Тесты используют отдельные базы и топики.
+`/api/health` — процесс работает, `/api/ready` — готовы обязательные зависимости. API проверяет PostgreSQL, worker и notifications проверяют также Redpanda. Docker Compose ожидает `/api/ready`. Логи — `make logs`, тесты — `make test`. Тесты используют отдельные базы и топики.
 
 ## Документы
 
