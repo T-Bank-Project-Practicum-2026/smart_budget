@@ -6,14 +6,18 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"smart_budget/internal/kafka"
-	"smart_budget/internal/outbox"
-	"smart_budget/internal/postgres"
-	app "smart_budget/internal/runtime"
+	app "smart_budget/internal/adapters/httpserver"
+	"smart_budget/internal/adapters/kafka"
+	"smart_budget/internal/adapters/postgres"
+	pgoutbox "smart_budget/internal/adapters/postgres/outbox"
+	"smart_budget/internal/app/outbox"
+	"smart_budget/internal/domain/push"
 	"strings"
 	"syscall"
 	"time"
 )
+
+const dbStartupTimeout = 10 * time.Second
 
 func main() {
 	if err := run(); err != nil {
@@ -26,7 +30,7 @@ func run() error {
 
 	defer stop()
 
-	dbctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	dbctx, cancel := context.WithTimeout(ctx, dbStartupTimeout)
 
 	defer cancel()
 
@@ -47,17 +51,11 @@ func run() error {
 	}
 	defer client.Close()
 
-	publisher := &outbox.Publisher{DB: db, Kafka: client}
+	publisher := outbox.New(pgoutbox.New(db), kafka.NewProducer(client, push.Topic))
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", app.Health("worker"))
-	mux.HandleFunc("GET /api/ready", app.Ready(func(ctx context.Context) error {
-		if err := db.Ping(ctx); err != nil {
-			return err
-		}
-
-		return client.Ping(ctx)
-	}))
+	mux.HandleFunc("GET /api/ready", app.Ready(db.Ping, client.Ping))
 
 	return app.Serve(ctx, mux, publisher.Run, publisher.Maintain)
 }

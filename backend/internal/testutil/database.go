@@ -17,13 +17,18 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
+const (
+	databaseSetupTimeout   = 30 * time.Second
+	databaseCleanupTimeout = 10 * time.Second
+)
+
 func Database(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	if os.Getenv("PGHOST") == "" {
 		t.Skip("run make test for PostgreSQL integration tests")
 	}
 
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), databaseSetupTimeout)
 
 	defer cancel()
 
@@ -50,7 +55,7 @@ func Database(t *testing.T) *pgxpool.Pool {
 			pool.Close()
 		}
 
-		cleanup, stop := context.WithTimeout(context.Background(), 10*time.Second)
+		cleanup, stop := context.WithTimeout(context.Background(), databaseCleanupTimeout)
 
 		defer stop()
 

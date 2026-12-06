@@ -23,8 +23,24 @@ func (q *Queries) CategoryExists(ctx context.Context, id string) (bool, error) {
 	return exists, err
 }
 
+const deleteOperation = `-- name: DeleteOperation :exec
+UPDATE app.operations SET deleted_at = now()
+WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL
+`
+
+type DeleteOperationParams struct {
+	UserID string
+	ID     string
+}
+
+func (q *Queries) DeleteOperation(ctx context.Context, arg DeleteOperationParams) error {
+	_, err := q.db.Exec(ctx, deleteOperation, arg.UserID, arg.ID)
+	return err
+}
+
 const findOperationsByExternalIDs = `-- name: FindOperationsByExternalIDs :many
-SELECT external_id,row_hash,merchant FROM app.operations
+SELECT external_id, row_hash, COALESCE(original_merchant, merchant)::text AS merchant
+FROM app.operations
 WHERE user_id=$1 AND external_id = ANY($2::text[])
 `
 
@@ -34,8 +50,8 @@ type FindOperationsByExternalIDsParams struct {
 }
 
 type FindOperationsByExternalIDsRow struct {
-	ExternalID string
-	RowHash    string
+	ExternalID pgtype.Text
+	RowHash    pgtype.Text
 	Merchant   string
 }
 
@@ -61,10 +77,7 @@ func (q *Queries) FindOperationsByExternalIDs(ctx context.Context, arg FindOpera
 
 const getExpensesByCategory = `-- name: GetExpensesByCategory :many
 WITH expenses AS (
-    SELECT category_id, sum(-amount_kopecks::numeric) AS amount
-    FROM app.operations
-    WHERE user_id = $1 AND month = $2 AND currency = 'RUB' AND amount_kopecks < 0
-    GROUP BY category_id
+    SELECT category_id, amount FROM app.budget_expenses WHERE user_id = $1 AND month = $2
 )
 SELECT category_id, amount::text AS amount, sum(amount) OVER ()::text AS total
 FROM expenses
@@ -103,9 +116,9 @@ func (q *Queries) GetExpensesByCategory(ctx context.Context, arg GetExpensesByCa
 }
 
 const getMonthlyExpense = `-- name: GetMonthlyExpense :one
-SELECT COALESCE(sum(-amount_kopecks::numeric), 0)::text AS amount_kopecks
-FROM app.operations
-WHERE user_id=$1 AND month=$2 AND currency='RUB' AND amount_kopecks < 0
+SELECT COALESCE(sum(amount), 0)::text AS amount_kopecks
+FROM app.budget_expenses
+WHERE user_id = $1 AND month = $2
 `
 
 type GetMonthlyExpenseParams struct {
@@ -113,7 +126,6 @@ type GetMonthlyExpenseParams struct {
 	Month  pgtype.Date
 }
 
-// У минимального bigint модуль уже не помещается в bigint, поэтому сначала приводим к numeric.
 func (q *Queries) GetMonthlyExpense(ctx context.Context, arg GetMonthlyExpenseParams) (string, error) {
 	row := q.db.QueryRow(ctx, getMonthlyExpense, arg.UserID, arg.Month)
 	var amount_kopecks string
@@ -122,7 +134,7 @@ func (q *Queries) GetMonthlyExpense(ctx context.Context, arg GetMonthlyExpensePa
 }
 
 const getOperation = `-- name: GetOperation :one
-SELECT id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual FROM app.operations WHERE user_id = $1 AND id = $2
+SELECT id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash FROM app.operations WHERE user_id = $1 AND id = $2
 `
 
 type GetOperationParams struct {
@@ -148,27 +160,134 @@ func (q *Queries) GetOperation(ctx context.Context, arg GetOperationParams) (App
 		&i.CreatedAt,
 		&i.CategoryID,
 		&i.CategoryManual,
+		&i.Source,
+		&i.Ignored,
+		&i.DeletedAt,
+		&i.OriginalMerchant,
+		&i.CreateKey,
+		&i.CreateHash,
+	)
+	return i, err
+}
+
+const getOperationByCreateKey = `-- name: GetOperationByCreateKey :one
+SELECT id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash FROM app.operations WHERE user_id = $1 AND create_key = $2
+`
+
+type GetOperationByCreateKeyParams struct {
+	UserID    string
+	CreateKey pgtype.Text
+}
+
+func (q *Queries) GetOperationByCreateKey(ctx context.Context, arg GetOperationByCreateKeyParams) (AppOperation, error) {
+	row := q.db.QueryRow(ctx, getOperationByCreateKey, arg.UserID, arg.CreateKey)
+	var i AppOperation
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ImportID,
+		&i.ExternalID,
+		&i.OccurredAt,
+		&i.Month,
+		&i.AmountKopecks,
+		&i.Currency,
+		&i.Merchant,
+		&i.Mcc,
+		&i.RowHash,
+		&i.CreatedAt,
+		&i.CategoryID,
+		&i.CategoryManual,
+		&i.Source,
+		&i.Ignored,
+		&i.DeletedAt,
+		&i.OriginalMerchant,
+		&i.CreateKey,
+		&i.CreateHash,
+	)
+	return i, err
+}
+
+const insertManualOperation = `-- name: InsertManualOperation :one
+INSERT INTO app.operations(id,user_id,source,occurred_at,month,amount_kopecks,currency,merchant,mcc,category_id,category_manual,ignored,create_key,create_hash)
+VALUES($1,$2,'manual',$3,$4,$5,'RUB',$6,$7,$8,$9,$10,$11,$12)
+ON CONFLICT (user_id, create_key) DO NOTHING
+RETURNING id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash
+`
+
+type InsertManualOperationParams struct {
+	ID             string
+	UserID         string
+	OccurredAt     time.Time
+	Month          pgtype.Date
+	AmountKopecks  int64
+	Merchant       string
+	Mcc            string
+	CategoryID     pgtype.Text
+	CategoryManual bool
+	Ignored        bool
+	CreateKey      pgtype.Text
+	CreateHash     pgtype.Text
+}
+
+func (q *Queries) InsertManualOperation(ctx context.Context, arg InsertManualOperationParams) (AppOperation, error) {
+	row := q.db.QueryRow(ctx, insertManualOperation,
+		arg.ID,
+		arg.UserID,
+		arg.OccurredAt,
+		arg.Month,
+		arg.AmountKopecks,
+		arg.Merchant,
+		arg.Mcc,
+		arg.CategoryID,
+		arg.CategoryManual,
+		arg.Ignored,
+		arg.CreateKey,
+		arg.CreateHash,
+	)
+	var i AppOperation
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ImportID,
+		&i.ExternalID,
+		&i.OccurredAt,
+		&i.Month,
+		&i.AmountKopecks,
+		&i.Currency,
+		&i.Merchant,
+		&i.Mcc,
+		&i.RowHash,
+		&i.CreatedAt,
+		&i.CategoryID,
+		&i.CategoryManual,
+		&i.Source,
+		&i.Ignored,
+		&i.DeletedAt,
+		&i.OriginalMerchant,
+		&i.CreateKey,
+		&i.CreateHash,
 	)
 	return i, err
 }
 
 const insertOperation = `-- name: InsertOperation :exec
-INSERT INTO app.operations(id,user_id,import_id,external_id,occurred_at,month,amount_kopecks,currency,merchant,mcc,row_hash)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+INSERT INTO app.operations(id,user_id,import_id,external_id,occurred_at,month,amount_kopecks,currency,merchant,mcc,row_hash,original_merchant)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 `
 
 type InsertOperationParams struct {
-	ID            string
-	UserID        string
-	ImportID      string
-	ExternalID    string
-	OccurredAt    time.Time
-	Month         pgtype.Date
-	AmountKopecks int64
-	Currency      string
-	Merchant      string
-	Mcc           string
-	RowHash       string
+	ID               string
+	UserID           string
+	ImportID         pgtype.Text
+	ExternalID       pgtype.Text
+	OccurredAt       time.Time
+	Month            pgtype.Date
+	AmountKopecks    int64
+	Currency         string
+	Merchant         string
+	Mcc              string
+	RowHash          pgtype.Text
+	OriginalMerchant pgtype.Text
 }
 
 func (q *Queries) InsertOperation(ctx context.Context, arg InsertOperationParams) error {
@@ -184,6 +303,7 @@ func (q *Queries) InsertOperation(ctx context.Context, arg InsertOperationParams
 		arg.Merchant,
 		arg.Mcc,
 		arg.RowHash,
+		arg.OriginalMerchant,
 	)
 	return err
 }
@@ -213,56 +333,59 @@ func (q *Queries) ListCategories(ctx context.Context) ([]AppCategory, error) {
 }
 
 const listOperations = `-- name: ListOperations :many
-SELECT o.id, o.user_id, o.import_id, o.external_id, o.occurred_at, o.month, o.amount_kopecks, o.currency, o.merchant, o.mcc, o.row_hash, o.created_at, o.category_id, o.category_manual, COALESCE(c.name, '')::text AS category_name
+SELECT o.id, o.user_id, o.import_id, o.external_id, o.occurred_at, o.month, o.amount_kopecks, o.currency, o.merchant, o.mcc, o.row_hash, o.created_at, o.category_id, o.category_manual, o.source, o.ignored, o.deleted_at, o.original_merchant, o.create_key, o.create_hash, COALESCE(c.name, '')::text AS category_name
 FROM app.operations AS o
 LEFT JOIN app.categories AS c ON c.id = o.category_id
 WHERE o.user_id = $1
-  AND ($2::date IS NULL OR o.month = $2::date)
-  AND CASE $3::text
+  AND o.deleted_at IS NULL
+  AND ($2::boolean IS NULL OR o.ignored = $2::boolean)
+  AND ($3::date IS NULL OR o.month = $3::date)
+  AND CASE $4::text
       WHEN '' THEN true
       WHEN 'uncategorized' THEN o.category_id IS NULL
-      ELSE o.category_id = $3::text
+      ELSE o.category_id = $4::text
   END
   AND (
-    $4::text = ''
-    OR CASE $5::text
+    $5::text = ''
+    OR CASE $6::text
       WHEN 'category' THEN
-        (o.category_id IS NULL) > $6::boolean
-        OR ((o.category_id IS NULL) = $6::boolean AND
-          CASE WHEN $7::boolean THEN
-            (COALESCE(c.name, '') COLLATE "C", o.id) > ($8::text COLLATE "C", $4::text)
+        (o.category_id IS NULL) > $7::boolean
+        OR ((o.category_id IS NULL) = $7::boolean AND
+          CASE WHEN $8::boolean THEN
+            (COALESCE(c.name, '') COLLATE "C", o.id) > ($9::text COLLATE "C", $5::text)
           ELSE
-            (COALESCE(c.name, '') COLLATE "C", o.id) < ($8::text COLLATE "C", $4::text)
+            (COALESCE(c.name, '') COLLATE "C", o.id) < ($9::text COLLATE "C", $5::text)
           END)
       WHEN 'amount' THEN
-        CASE WHEN $7::boolean THEN
-          (o.amount_kopecks, o.id) > ($9::bigint, $4::text)
+        CASE WHEN $8::boolean THEN
+          (o.amount_kopecks, o.id) > ($10::bigint, $5::text)
         ELSE
-          (o.amount_kopecks, o.id) < ($9::bigint, $4::text)
+          (o.amount_kopecks, o.id) < ($10::bigint, $5::text)
         END
       ELSE
-        CASE WHEN $7::boolean THEN
-          (o.occurred_at, o.id) > ($10::timestamptz, $4::text)
+        CASE WHEN $8::boolean THEN
+          (o.occurred_at, o.id) > ($11::timestamptz, $5::text)
         ELSE
-          (o.occurred_at, o.id) < ($10::timestamptz, $4::text)
+          (o.occurred_at, o.id) < ($11::timestamptz, $5::text)
         END
     END
   )
 ORDER BY
-  CASE WHEN $5::text = 'category' THEN o.category_id IS NULL END,
-  CASE WHEN $5::text = 'category' AND $7::boolean THEN c.name END COLLATE "C" ASC,
-  CASE WHEN $5::text = 'category' AND NOT $7::boolean THEN c.name END COLLATE "C" DESC,
-  CASE WHEN $5::text = 'amount' AND $7::boolean THEN o.amount_kopecks END ASC,
-  CASE WHEN $5::text = 'amount' AND NOT $7::boolean THEN o.amount_kopecks END DESC,
-  CASE WHEN $5::text = 'occurredAt' AND $7::boolean THEN o.occurred_at END ASC,
-  CASE WHEN $5::text = 'occurredAt' AND NOT $7::boolean THEN o.occurred_at END DESC,
-  CASE WHEN $7::boolean THEN o.id END ASC,
-  CASE WHEN NOT $7::boolean THEN o.id END DESC
-LIMIT $11::integer
+  CASE WHEN $6::text = 'category' THEN o.category_id IS NULL END,
+  CASE WHEN $6::text = 'category' AND $8::boolean THEN c.name END COLLATE "C" ASC,
+  CASE WHEN $6::text = 'category' AND NOT $8::boolean THEN c.name END COLLATE "C" DESC,
+  CASE WHEN $6::text = 'amount' AND $8::boolean THEN o.amount_kopecks END ASC,
+  CASE WHEN $6::text = 'amount' AND NOT $8::boolean THEN o.amount_kopecks END DESC,
+  CASE WHEN $6::text = 'occurredAt' AND $8::boolean THEN o.occurred_at END ASC,
+  CASE WHEN $6::text = 'occurredAt' AND NOT $8::boolean THEN o.occurred_at END DESC,
+  CASE WHEN $8::boolean THEN o.id END ASC,
+  CASE WHEN NOT $8::boolean THEN o.id END DESC
+LIMIT $12::integer
 `
 
 type ListOperationsParams struct {
 	UserID             string
+	Ignored            pgtype.Bool
 	Month              pgtype.Date
 	CategoryFilter     string
 	AfterID            string
@@ -283,6 +406,7 @@ type ListOperationsRow struct {
 func (q *Queries) ListOperations(ctx context.Context, arg ListOperationsParams) ([]ListOperationsRow, error) {
 	rows, err := q.db.Query(ctx, listOperations,
 		arg.UserID,
+		arg.Ignored,
 		arg.Month,
 		arg.CategoryFilter,
 		arg.AfterID,
@@ -316,6 +440,12 @@ func (q *Queries) ListOperations(ctx context.Context, arg ListOperationsParams) 
 			&i.AppOperation.CreatedAt,
 			&i.AppOperation.CategoryID,
 			&i.AppOperation.CategoryManual,
+			&i.AppOperation.Source,
+			&i.AppOperation.Ignored,
+			&i.AppOperation.DeletedAt,
+			&i.AppOperation.OriginalMerchant,
+			&i.AppOperation.CreateKey,
+			&i.AppOperation.CreateHash,
 			&i.CategoryName,
 		); err != nil {
 			return nil, err
@@ -328,21 +458,41 @@ func (q *Queries) ListOperations(ctx context.Context, arg ListOperationsParams) 
 	return items, nil
 }
 
-const setOperationCategory = `-- name: SetOperationCategory :one
+const updateOperation = `-- name: UpdateOperation :one
 UPDATE app.operations
-SET category_id = $3, category_manual = true
-WHERE user_id = $1 AND id = $2
-RETURNING id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual
+SET occurred_at = $3, month = $4, amount_kopecks = $5, merchant = $6, mcc = $7,
+    category_id = $8, category_manual = $9, ignored = $10,
+    original_merchant = CASE WHEN source = 'tbank_csv' THEN COALESCE(original_merchant, merchant) END
+WHERE user_id = $1 AND id = $2 AND deleted_at IS NULL
+RETURNING id, user_id, import_id, external_id, occurred_at, month, amount_kopecks, currency, merchant, mcc, row_hash, created_at, category_id, category_manual, source, ignored, deleted_at, original_merchant, create_key, create_hash
 `
 
-type SetOperationCategoryParams struct {
-	UserID     string
-	ID         string
-	CategoryID pgtype.Text
+type UpdateOperationParams struct {
+	UserID         string
+	ID             string
+	OccurredAt     time.Time
+	Month          pgtype.Date
+	AmountKopecks  int64
+	Merchant       string
+	Mcc            string
+	CategoryID     pgtype.Text
+	CategoryManual bool
+	Ignored        bool
 }
 
-func (q *Queries) SetOperationCategory(ctx context.Context, arg SetOperationCategoryParams) (AppOperation, error) {
-	row := q.db.QueryRow(ctx, setOperationCategory, arg.UserID, arg.ID, arg.CategoryID)
+func (q *Queries) UpdateOperation(ctx context.Context, arg UpdateOperationParams) (AppOperation, error) {
+	row := q.db.QueryRow(ctx, updateOperation,
+		arg.UserID,
+		arg.ID,
+		arg.OccurredAt,
+		arg.Month,
+		arg.AmountKopecks,
+		arg.Merchant,
+		arg.Mcc,
+		arg.CategoryID,
+		arg.CategoryManual,
+		arg.Ignored,
+	)
 	var i AppOperation
 	err := row.Scan(
 		&i.ID,
@@ -359,6 +509,12 @@ func (q *Queries) SetOperationCategory(ctx context.Context, arg SetOperationCate
 		&i.CreatedAt,
 		&i.CategoryID,
 		&i.CategoryManual,
+		&i.Source,
+		&i.Ignored,
+		&i.DeletedAt,
+		&i.OriginalMerchant,
+		&i.CreateKey,
+		&i.CreateHash,
 	)
 	return i, err
 }

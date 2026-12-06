@@ -10,6 +10,34 @@ import (
 	"time"
 )
 
+const createBudgetNotification = `-- name: CreateBudgetNotification :one
+INSERT INTO app.notifications(id,user_id,request_key,title,body,kind)
+VALUES($1,$2,$3,$4,$5,'budget_threshold')
+ON CONFLICT (user_id, kind, request_key) DO NOTHING
+RETURNING id
+`
+
+type CreateBudgetNotificationParams struct {
+	ID         string
+	UserID     string
+	RequestKey string
+	Title      string
+	Body       string
+}
+
+func (q *Queries) CreateBudgetNotification(ctx context.Context, arg CreateBudgetNotificationParams) (string, error) {
+	row := q.db.QueryRow(ctx, createBudgetNotification,
+		arg.ID,
+		arg.UserID,
+		arg.RequestKey,
+		arg.Title,
+		arg.Body,
+	)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createNotification = `-- name: CreateNotification :exec
 INSERT INTO app.notifications(id,user_id,request_key,title,body) VALUES($1,$2,$3,$4,$5)
 `
@@ -48,7 +76,7 @@ func (q *Queries) EnqueueNotification(ctx context.Context, arg EnqueueNotificati
 }
 
 const findNotification = `-- name: FindNotification :one
-SELECT id FROM app.notifications WHERE user_id=$1 AND request_key=$2
+SELECT id FROM app.notifications WHERE user_id=$1 AND request_key=$2 AND kind = 'test'
 `
 
 type FindNotificationParams struct {

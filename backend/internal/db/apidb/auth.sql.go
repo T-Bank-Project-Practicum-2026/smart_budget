@@ -151,23 +151,6 @@ func (q *Queries) GetActiveSession(ctx context.Context, arg GetActiveSessionPara
 	return i, err
 }
 
-const getAuthSessionUser = `-- name: GetAuthSessionUser :one
-SELECT user_id FROM app.auth_sessions
-WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>now()
-`
-
-type GetAuthSessionUserParams struct {
-	ID     string
-	UserID string
-}
-
-func (q *Queries) GetAuthSessionUser(ctx context.Context, arg GetAuthSessionUserParams) (string, error) {
-	row := q.db.QueryRow(ctx, getAuthSessionUser, arg.ID, arg.UserID)
-	var user_id string
-	err := row.Scan(&user_id)
-	return user_id, err
-}
-
 const getSessionProfile = `-- name: GetSessionProfile :one
 SELECT u.id,u.email,u.timezone,u.created_at FROM app.users u
 JOIN app.auth_sessions s ON s.user_id=u.id

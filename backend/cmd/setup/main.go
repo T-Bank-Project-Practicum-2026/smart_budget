@@ -10,6 +10,8 @@ import (
 	"strings"
 )
 
+const secretsFileMode = 0o600
+
 func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "cannot initialize .env:", err)
@@ -74,5 +76,5 @@ func run() error {
 		}
 	}
 
-	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600)
+	return os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), secretsFileMode)
 }

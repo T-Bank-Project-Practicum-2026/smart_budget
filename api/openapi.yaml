@@ -53,6 +53,121 @@ components:
       - id
       - timezone
       type: object
+    budget.CategoryFact:
+      properties:
+        actualKopecks:
+          type: string
+        categoryId:
+          type: [string, "null"]
+        limitKopecks:
+          type: [string, "null"]
+        remainingKopecks:
+          type: [string, "null"]
+        unplanned:
+          type: boolean
+      required:
+      - actualKopecks
+      - categoryId
+      - limitKopecks
+      - remainingKopecks
+      - unplanned
+      type: object
+    budget.Input:
+      properties:
+        limits:
+          items:
+            $ref: '#/components/schemas/budget.LimitInput'
+          type: array
+          uniqueItems: false
+        mode:
+          enum:
+          - fixed
+          - percent
+          type: string
+        plannedIncomeKopecks:
+          example: "100000"
+          type: string
+      required:
+      - limits
+      - mode
+      - plannedIncomeKopecks
+      type: object
+    budget.Limit:
+      properties:
+        categoryId:
+          type: string
+        limitKopecks:
+          type: string
+        shareBps:
+          type: integer
+      required:
+      - categoryId
+      - limitKopecks
+      type: object
+    budget.LimitInput:
+      properties:
+        categoryId:
+          example: groceries
+          type: string
+        limitKopecks:
+          example: "10000"
+          type: string
+        shareBps:
+          maximum: 10000
+          minimum: 0
+          type: integer
+      required:
+      - categoryId
+      type: object
+    budget.Plan:
+      properties:
+        limits:
+          items:
+            $ref: '#/components/schemas/budget.Limit'
+          type: array
+          uniqueItems: false
+        mode:
+          enum:
+          - fixed
+          - percent
+          type: string
+        plannedIncomeKopecks:
+          type: string
+      required:
+      - limits
+      - mode
+      - plannedIncomeKopecks
+      type: object
+    budget.Summary:
+      properties:
+        actualKopecks:
+          type: string
+        currency:
+          type: string
+        items:
+          items:
+            $ref: '#/components/schemas/budget.CategoryFact'
+          type: array
+          uniqueItems: false
+        month:
+          type: string
+        plan:
+          oneOf:
+            - $ref: '#/components/schemas/budget.Plan'
+            - type: "null"
+        top:
+          items:
+            $ref: '#/components/schemas/budget.CategoryFact'
+          type: array
+          uniqueItems: false
+      required:
+      - actualKopecks
+      - currency
+      - items
+      - month
+      - plan
+      - top
+      type: object
     goals.CreateInput:
       properties:
         deadline:
@@ -129,6 +244,27 @@ components:
       - amount
       - categoryId
       type: object
+    importer.CreateOperationInput:
+      properties:
+        amount:
+          example: "-12500"
+          type: string
+        categoryId:
+          type: [string, "null"]
+        ignored:
+          type: boolean
+        mcc:
+          type: string
+        merchant:
+          type: string
+        occurredAt:
+          format: date-time
+          type: string
+      required:
+      - amount
+      - merchant
+      - occurredAt
+      type: object
     importer.Import:
       properties:
         conflictRows:
@@ -140,7 +276,7 @@ components:
           type: integer
         errors:
           items:
-            $ref: '#/components/schemas/tbankcsv.RowError'
+            $ref: '#/components/schemas/statement.RowError'
           type: array
           uniqueItems: false
         errorsTruncated:
@@ -218,11 +354,13 @@ components:
         currency:
           type: string
         externalId:
-          type: string
+          type: [string, "null"]
         id:
           type: string
+        ignored:
+          type: boolean
         importId:
-          type: string
+          type: [string, "null"]
         mcc:
           type: string
         merchant:
@@ -233,6 +371,11 @@ components:
         occurredAt:
           format: date-time
           type: string
+        source:
+          enum:
+          - manual
+          - tbank_csv
+          type: string
       required:
       - amount
       - categoryId
@@ -240,11 +383,13 @@ components:
       - currency
       - externalId
       - id
+      - ignored
       - importId
       - mcc
       - merchant
       - month
       - occurredAt
+      - source
       type: object
     push.Event:
       properties:
@@ -313,6 +458,17 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/runtime.ReadyData'
+        success:
+          example: true
+          type: boolean
+      required:
+      - data
+      - success
+      type: object
+    server.BudgetResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/budget.Summary'
         success:
           example: true
           type: boolean
@@ -429,6 +585,23 @@ components:
       required:
       - categoryId
       type: object
+    server.OperationPatchInput:
+      properties:
+        amount:
+          example: "-12500"
+          type: string
+        categoryId:
+          type: [string, "null"]
+        ignored:
+          type: boolean
+        mcc:
+          type: string
+        merchant:
+          type: string
+        occurredAt:
+          format: date-time
+          type: string
+      type: object
     server.OperationResponse:
       properties:
         data:
@@ -438,23 +611,6 @@ components:
           type: boolean
       required:
       - data
-      - success
-      type: object
-    server.OperationsResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/importer.Operation'
-          type: array
-          uniqueItems: false
-        nextCursor:
-          type: [string, "null"]
-        success:
-          example: true
-          type: boolean
-      required:
-      - data
-      - nextCursor
       - success
       type: object
     server.PublicKeyResponse:
@@ -547,7 +703,7 @@ components:
       - data
       - success
       type: object
-    tbankcsv.RowError:
+    statement.RowError:
       properties:
         line:
           type: integer
@@ -777,6 +933,93 @@ paths:
       summary: Регистрация
       tags:
       - Авторизация
+  /api/v1/budgets/{month}:
+    get:
+      description: Возвращает план, факт, остатки и топ категорий по расходу. До настройки
+        бюджета план равен null. Денежные значения передаются строками в копейках.
+      parameters:
+      - description: ID отображаемого пользователя
+        in: header
+        name: X-Account-ID
+        schema:
+          type: string
+      - description: Месяц в часовом поясе пользователя, YYYY-MM
+        example: 2026-11
+        in: path
+        name: month
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.BudgetResponse'
+          description: Месячный бюджет
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Ошибка запроса
+      security:
+      - accessCookie: []
+      summary: Сводка месячного бюджета
+      tags:
+      - Бюджет
+    put:
+      description: 'Заменяет весь план месяца. В режиме fixed передайте limitKopecks.
+        В режиме percent передайте shareBps: сумма долей равна 10000. Сохранение проверяет
+        пороги по текущим расходам.'
+      parameters:
+      - description: Защита от CSRF
+        in: header
+        name: X-CSRF-Protection
+        required: true
+        schema:
+          enum:
+          - "1"
+          type: string
+      - description: ID отображаемого пользователя
+        in: header
+        name: X-Account-ID
+        schema:
+          type: string
+      - description: Месяц в часовом поясе пользователя, YYYY-MM
+        example: 2026-11
+        in: path
+        name: month
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/budget.Input'
+              description: План и лимиты
+              summary: body
+        description: План и лимиты
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.BudgetResponse'
+          description: Бюджет сохранён
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Ошибка запроса
+      security:
+      - accessCookie: []
+      summary: Сохранить план на месяц
+      tags:
+      - Бюджет
   /api/v1/categories:
     get:
       description: Возвращает ID, название и цвет каждой категории, включая категории
@@ -807,10 +1050,10 @@ paths:
       - Операции
   /api/v1/expenses/by-category:
     get:
-      description: Суммы отрицательных RUB-операций возвращаются положительными строками
-        в копейках. Группы идут по убыванию суммы, при равенстве — по ID категории,
-        группа без категории идёт последней среди равных. В пустом месяце ответ имеет
-        вид {"success":true,"data":{"month":"2026-11","currency":"RUB","total":"0","items":[]}}.
+      description: Суммы активных отрицательных RUB-операций, включённых в расчёт,
+        возвращаются положительными строками в копейках. Группы идут по убыванию суммы,
+        при равенстве — по ID категории, группа без категории идёт последней среди
+        равных. В пустом месяце ответ имеет вид {"success":true,"data":{"month":"2026-11","currency":"RUB","total":"0","items":[]}}.
       parameters:
       - description: ID пользователя. Если не совпадает с сессией — ошибка 409
         in: header
@@ -1097,93 +1340,11 @@ paths:
       summary: Импорт по ID
       tags:
       - Импорт
-  /api/v1/imports/tbank:
-    post:
-      description: Принимает CSV-выписку T-Bank. Повторные операции пропускаются,
-        конфликтующие строки сохраняются в ошибках импорта.
-      parameters:
-      - description: Защита от CSRF
-        in: header
-        name: X-CSRF-Protection
-        required: true
-        schema:
-          enum:
-          - "1"
-          type: string
-      - description: ID пользователя. Если не совпадает с сессией — ошибка 409
-        in: header
-        name: X-Account-ID
-        schema:
-          type: string
-      - description: Ключ идемпотентности
-        in: header
-        name: Idempotency-Key
-        schema:
-          maxLength: 100
-          minLength: 16
-          type: string
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              properties:
-                file:
-                  description: CSV-выписка T-Bank, не больше 10 МиБ
-                  format: binary
-                  type: string
-              required:
-              - file
-              type: object
-        description: CSV-выписка T-Bank, не больше 10 МиБ
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/server.ImportResponse'
-          description: Повторный запрос вернул существующий импорт
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/server.ImportResponse'
-          description: Импорт создан
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/server.ErrorResponse'
-          description: Некорректный файл или ключ идемпотентности
-        "409":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/server.ErrorResponse'
-          description: Импорт с этим ключом ещё выполняется (import_in_progress) или
-            X-Account-ID не совпадает с сессией (account_changed)
-        "413":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/server.ErrorResponse'
-          description: Файл больше 10 МиБ
-        default:
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/server.ErrorResponse'
-          description: Ошибка запроса
-      security:
-      - accessCookie: []
-      summary: Импорт операций T-Bank
-      tags:
-      - Импорт
   /api/v1/notifications:
     get:
       description: История для центра уведомлений. Данные читаются из PostgreSQL и
-        доступны независимо от браузерной подписки. Сначала новые. Сейчас источник
-        записей — тестовые уведомления.
+        доступны независимо от браузерной подписки. Сначала новые. Источники записей
+        — пороги бюджета и тестовые уведомления.
       parameters:
       - description: ID пользователя. Если не совпадает с сессией — ошибка 409
         in: header
@@ -1254,76 +1415,58 @@ paths:
       tags:
       - Уведомления
   /api/v1/operations:
-    get:
-      description: Возвращает страницу операций. Сумма передаётся в копейках строкой.
-        По умолчанию первыми идут новые операции. Для следующей страницы передайте
-        nextCursor с теми же фильтрами и порядком. После смены категории начните выборку
-        с первой страницы.
+    post:
+      description: Отрицательная сумма в копейках означает расход, положительная —
+        доход. Валюта RUB. При повторе запроса с тем же ключом и данными возвращается
+        операция с тем же ID.
       parameters:
-      - description: ID пользователя. Если не совпадает с сессией — ошибка 409
+      - description: Защита от CSRF
+        in: header
+        name: X-CSRF-Protection
+        required: true
+        schema:
+          enum:
+          - "1"
+          type: string
+      - description: ID отображаемого пользователя
         in: header
         name: X-Account-ID
         schema:
           type: string
-      - description: Месяц операции в часовом поясе пользователя
-        example: 2026-11
-        in: query
-        name: month
+      - description: Ключ запроса длиной 16–100 байт
+        in: header
+        name: Idempotency-Key
+        required: true
         schema:
           type: string
-      - description: ID категории или uncategorized для операций без категории
-        example: groceries
-        in: query
-        name: categoryId
-        schema:
-          type: string
-      - description: Поле сортировки. Суммы сравниваются численно с учётом знака.
-          При сортировке по категории операции без категории всегда идут в конце.
-        in: query
-        name: sort
-        schema:
-          default: occurredAt
-          enum:
-          - occurredAt
-          - amount
-          - category
-          type: string
-      - description: Направление сортировки. При равенстве порядок ID совпадает с
-          выбранным направлением.
-        in: query
-        name: order
-        schema:
-          default: desc
-          enum:
-          - asc
-          - desc
-          type: string
-      - description: Размер страницы
-        in: query
-        name: limit
-        schema:
-          default: 100
-          maximum: 100
-          minimum: 1
-          type: integer
-      - description: Курсор nextCursor из предыдущего ответа
-        in: query
-        name: cursor
-        schema:
-          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/importer.CreateOperationInput'
+              description: Ручная операция
+              summary: body
+        description: Ручная операция
+        required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/server.OperationsResponse'
-          description: Страница операций. nextCursor равен null на последней странице.
-        "400":
+                $ref: '#/components/schemas/server.OperationResponse'
+          description: Повтор запроса
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.OperationResponse'
+          description: Операция создана
+        "409":
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/server.ErrorResponse'
-          description: Некорректный параметр или курсор
+          description: Ключ уже использован для другого запроса или аккаунт сменился
         default:
           content:
             application/json:
@@ -1332,7 +1475,150 @@ paths:
           description: Ошибка запроса
       security:
       - accessCookie: []
-      summary: Операции
+      summary: Создать ручную операцию
+      tags:
+      - Операции
+  /api/v1/operations/{id}:
+    delete:
+      description: Операция исчезает из списка и месячных расчётов. Повторный импорт
+        исходной строки сохраняет удаление. Повторное удаление той же операции возвращает
+        успех.
+      parameters:
+      - description: Защита от CSRF
+        in: header
+        name: X-CSRF-Protection
+        required: true
+        schema:
+          enum:
+          - "1"
+          type: string
+      - description: ID отображаемого пользователя
+        in: header
+        name: X-Account-ID
+        schema:
+          type: string
+      - description: ID операции
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.SuccessResponse'
+          description: Операция удалена
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Операция не найдена
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Ошибка запроса
+      security:
+      - accessCookie: []
+      summary: Удалить операцию
+      tags:
+      - Операции
+    get:
+      parameters:
+      - description: ID отображаемого пользователя
+        in: header
+        name: X-Account-ID
+        schema:
+          type: string
+      - description: ID операции
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.OperationResponse'
+          description: Операция
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Операция не найдена
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Ошибка запроса
+      security:
+      - accessCookie: []
+      summary: Прочитать операцию
+      tags:
+      - Операции
+    patch:
+      description: Передайте только изменяемые поля. categoryId со значением null
+        снимает категорию. ignored исключает операцию из расчёта или возвращает её.
+        Ручные и импортированные операции редактируются одинаково.
+      parameters:
+      - description: Защита от CSRF
+        in: header
+        name: X-CSRF-Protection
+        required: true
+        schema:
+          enum:
+          - "1"
+          type: string
+      - description: ID отображаемого пользователя
+        in: header
+        name: X-Account-ID
+        schema:
+          type: string
+      - description: ID операции
+        in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/server.OperationPatchInput'
+              description: Изменяемые поля
+              summary: body
+        description: Изменяемые поля
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.OperationResponse'
+          description: Операция обновлена
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Операция не найдена
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Ошибка запроса
+      security:
+      - accessCookie: []
+      summary: Изменить операцию
       tags:
       - Операции
   /api/v1/operations/{id}/category:

@@ -13,10 +13,6 @@ WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>now();
 -- name: CreateAuthSession :exec
 INSERT INTO app.auth_sessions(id,user_id,refresh_hash,expires_at) VALUES($1,$2,$3,$4);
 
--- name: GetAuthSessionUser :one
-SELECT user_id FROM app.auth_sessions
-WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>now();
-
 -- name: GetActiveSession :one
 SELECT id,user_id,expires_at FROM app.auth_sessions
 WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>now();

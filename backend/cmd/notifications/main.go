@@ -8,17 +8,23 @@ import (
 	"log"
 	"os"
 	"os/signal"
-	"smart_budget/internal/kafka"
-	"smart_budget/internal/notifications"
-	"smart_budget/internal/postgres"
-	"smart_budget/internal/push"
-	app "smart_budget/internal/runtime"
+	app "smart_budget/internal/adapters/httpserver"
+	"smart_budget/internal/adapters/kafka"
+	"smart_budget/internal/adapters/notifications"
+	"smart_budget/internal/adapters/postgres"
+	pgnotifications "smart_budget/internal/adapters/postgres/notifications"
+	"smart_budget/internal/adapters/pushwire"
+	"smart_budget/internal/adapters/rpc"
+	"smart_budget/internal/adapters/webpush"
+	delivery "smart_budget/internal/app/notifications"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 )
+
+const dbStartupTimeout = 10 * time.Second
 
 func main() {
 	if err := run(); err != nil {
@@ -56,7 +62,7 @@ func run() error {
 		return errors.New("VAPID keys do not match")
 	}
 
-	dbctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	dbctx, cancel := context.WithTimeout(ctx, dbStartupTimeout)
 
 	defer cancel()
 
@@ -72,7 +78,17 @@ func run() error {
 	}
 	defer client.Close()
 
-	svc := &notifications.Service{DB: db, Token: settings["NOTIFICATIONS_TOKEN"], PublicKey: settings["VAPID_PUBLIC_KEY"], PrivateKey: settings["VAPID_PRIVATE_KEY"], Subject: settings["VAPID_SUBJECT"], HTTPClient: notifications.PushHTTPClient(), SessionURL: settings["AUTH_API_URL"]}
+	token := settings["NOTIFICATIONS_TOKEN"]
+	rpcClient := rpc.NewHTTPClient()
 
-	return app.Serve(ctx, svc.Handler(), svc.Consume(client), svc.Deliver, svc.Maintain)
+	defer rpcClient.CloseIdleConnections()
+
+	pushClient := webpush.NewHTTPClient()
+
+	defer pushClient.CloseIdleConnections()
+
+	sender := &webpush.Sender{HTTPClient: pushClient, PublicKey: settings["VAPID_PUBLIC_KEY"], PrivateKey: settings["VAPID_PRIVATE_KEY"], Subject: settings["VAPID_SUBJECT"]}
+	svc := delivery.New(pgnotifications.New(db), rpc.NewAuthClient(rpcClient, settings["AUTH_API_URL"], token), sender, 0)
+
+	return app.Serve(ctx, notifications.Handler(svc, token, db.Ping), notifications.Consume(svc, client), svc.Deliver, svc.Maintain)
 }

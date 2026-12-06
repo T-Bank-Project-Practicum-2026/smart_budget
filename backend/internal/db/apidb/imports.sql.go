@@ -87,7 +87,7 @@ func (q *Queries) FindImportIDByIdempotencyKey(ctx context.Context, arg FindImpo
 }
 
 const getImport = `-- name: GetImport :one
-SELECT id,user_id,idempotency_key,file_name,file_hash,status,total_rows,imported_rows,skipped_rows,duplicate_rows,conflict_rows,failed_rows,errors,errors_truncated,created_at,finished_at
+SELECT id, user_id, idempotency_key, file_name, file_hash, status, total_rows, imported_rows, skipped_rows, duplicate_rows, conflict_rows, failed_rows, errors, errors_truncated, created_at, finished_at
 FROM app.imports WHERE id=$1 AND user_id=$2
 `
 
@@ -132,7 +132,7 @@ func (q *Queries) GetUserTimezone(ctx context.Context, id string) (string, error
 }
 
 const listImports = `-- name: ListImports :many
-SELECT id,user_id,idempotency_key,file_name,file_hash,status,total_rows,imported_rows,skipped_rows,duplicate_rows,conflict_rows,failed_rows,errors,errors_truncated,created_at,finished_at
+SELECT id, user_id, idempotency_key, file_name, file_hash, status, total_rows, imported_rows, skipped_rows, duplicate_rows, conflict_rows, failed_rows, errors, errors_truncated, created_at, finished_at
 FROM app.imports WHERE user_id=$1 ORDER BY created_at DESC, id DESC LIMIT 50
 `
 

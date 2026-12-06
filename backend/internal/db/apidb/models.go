@@ -47,18 +47,24 @@ type AppImport struct {
 }
 
 type AppOperation struct {
-	ID             string
-	UserID         string
-	ImportID       string
-	ExternalID     string
-	OccurredAt     time.Time
-	Month          pgtype.Date
-	AmountKopecks  int64
-	Currency       string
-	Merchant       string
-	Mcc            string
-	RowHash        string
-	CreatedAt      time.Time
-	CategoryID     pgtype.Text
-	CategoryManual bool
+	ID               string
+	UserID           string
+	ImportID         pgtype.Text
+	ExternalID       pgtype.Text
+	OccurredAt       time.Time
+	Month            pgtype.Date
+	AmountKopecks    int64
+	Currency         string
+	Merchant         string
+	Mcc              string
+	RowHash          pgtype.Text
+	CreatedAt        time.Time
+	CategoryID       pgtype.Text
+	CategoryManual   bool
+	Source           string
+	Ignored          bool
+	DeletedAt        *time.Time
+	OriginalMerchant pgtype.Text
+	CreateKey        pgtype.Text
+	CreateHash       pgtype.Text
 }
