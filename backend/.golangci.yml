@@ -13,6 +13,7 @@ linters:
     - bodyclose
     - contextcheck
     - noctx
+    - mnd
     - sqlclosecheck
     - wsl_v5
 
