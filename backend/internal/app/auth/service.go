@@ -33,7 +33,7 @@ type LoginResult struct {
 
 type Store interface {
 	WithTransaction(context.Context, func(Transaction) error) error
-	CountAttempt(ctx context.Context, emailHash string) (int32, error)
+	RegistrationAttempt(ctx context.Context, emailHash string, window time.Duration, maxAttempts int32) (int32, error)
 	ActiveSession(ctx context.Context, id, userID string) (ActiveSession, error)
 	Profile(ctx context.Context, id, userID string) (User, error)
 }
@@ -41,6 +41,9 @@ type Store interface {
 type Transaction interface {
 	CreateUser(ctx context.Context, id, email, passwordHash, timezone string) (User, error)
 	Credentials(ctx context.Context, email string) (User, string, error)
+	// LoginAttempts serializes login decisions for the email until the transaction ends.
+	LoginAttempts(ctx context.Context, emailHash string, window time.Duration) (int32, error)
+	LoginFailure(ctx context.Context, emailHash string, window time.Duration, maxAttempts int32) error
 	CreateSession(ctx context.Context, session ActiveSession, refreshHash string) error
 	RotateRefreshToken(ctx context.Context, oldHash, newHash string) (ActiveSession, error)
 	SessionForLogout(ctx context.Context, refreshHash string) (ActiveSession, error)
@@ -82,8 +85,13 @@ func (s *Service) Register(ctx context.Context, input RegisterInput) (LoginResul
 		return LoginResult{}, err
 	}
 
-	if err := s.allowAttempt(ctx, input.Email); err != nil {
+	attempts, err := s.store.RegistrationAttempt(ctx, Hash(input.Email), AttemptWindow, attemptLimit+1)
+	if err != nil {
 		return LoginResult{}, err
+	}
+
+	if attempts > attemptLimit {
+		return LoginResult{}, ErrTooManyAttempts
 	}
 
 	hash, err := hashPassword(input.Password)
@@ -120,20 +128,29 @@ func (s *Service) Login(ctx context.Context, input LoginInput) (LoginResult, err
 		return LoginResult{}, err
 	}
 
-	if err := s.allowAttempt(ctx, input.Email); err != nil {
-		return LoginResult{}, err
-	}
-
 	var result LoginResult
 
+	invalidCredentials := false
+	emailHash := Hash(input.Email)
 	err := s.store.WithTransaction(ctx, func(tx Transaction) error {
+		attempts, err := tx.LoginAttempts(ctx, emailHash, AttemptWindow)
+		if err != nil {
+			return err
+		}
+
+		if attempts >= attemptLimit {
+			return ErrTooManyAttempts
+		}
+
 		user, hash, err := tx.Credentials(ctx, input.Email)
 		if err != nil {
 			return err
 		}
 
 		if !s.passwords.check(hash, input.Password) {
-			return ErrInvalidCredentials
+			invalidCredentials = true
+
+			return tx.LoginFailure(ctx, emailHash, AttemptWindow, attemptLimit)
 		}
 
 		session, err := s.newSession(ctx, tx, user.ID)
@@ -147,6 +164,10 @@ func (s *Service) Login(ctx context.Context, input LoginInput) (LoginResult, err
 	})
 	if err != nil {
 		return LoginResult{}, err
+	}
+
+	if invalidCredentials {
+		return LoginResult{}, ErrInvalidCredentials
 	}
 
 	return result, nil
@@ -228,19 +249,6 @@ func (s *Service) Me(ctx context.Context, access string) (User, error) {
 	}
 
 	return s.store.Profile(ctx, claims.SessionID, claims.Subject)
-}
-
-func (s *Service) allowAttempt(ctx context.Context, email string) error {
-	attempts, err := s.store.CountAttempt(ctx, Hash(email))
-	if err != nil {
-		return err
-	}
-
-	if attempts > attemptLimit {
-		return ErrTooManyAttempts
-	}
-
-	return nil
 }
 
 func (s *Service) newSession(ctx context.Context, tx Transaction, userID string) (Session, error) {

@@ -28,9 +28,9 @@ func (q *Queries) OutboxStatus(ctx context.Context) (OutboxStatusRow, error) {
 }
 
 const pruneAuthAttempts = `-- name: PruneAuthAttempts :execrows
-DELETE FROM app.auth_attempts WHERE email_hash IN (
- SELECT email_hash FROM app.auth_attempts WHERE window_start<now()-interval '1 day' LIMIT 500
-)
+DELETE FROM app.auth_attempts AS a
+USING (SELECT kind,email_hash,window_start FROM app.auth_attempts WHERE window_start<now()-interval '1 day' LIMIT 500) AS expired
+WHERE (a.kind,a.email_hash,a.window_start)=(expired.kind,expired.email_hash,expired.window_start)
 `
 
 func (q *Queries) PruneAuthAttempts(ctx context.Context) (int64, error) {

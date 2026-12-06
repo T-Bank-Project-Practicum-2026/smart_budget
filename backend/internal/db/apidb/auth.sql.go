@@ -10,21 +10,6 @@ import (
 	"time"
 )
 
-const countAuthAttempt = `-- name: CountAuthAttempt :one
-INSERT INTO app.auth_attempts(email_hash,attempts) VALUES($1,1)
-ON CONFLICT (email_hash) DO UPDATE SET
- attempts=CASE WHEN app.auth_attempts.window_start<=now()-interval '15 minutes' THEN 1 ELSE least(app.auth_attempts.attempts+1,11) END,
- window_start=CASE WHEN app.auth_attempts.window_start<=now()-interval '15 minutes' THEN now() ELSE app.auth_attempts.window_start END
-RETURNING attempts
-`
-
-func (q *Queries) CountAuthAttempt(ctx context.Context, emailHash string) (int32, error) {
-	row := q.db.QueryRow(ctx, countAuthAttempt, emailHash)
-	var attempts int32
-	err := row.Scan(&attempts)
-	return attempts, err
-}
-
 const createAuthSession = `-- name: CreateAuthSession :exec
 INSERT INTO app.auth_sessions(id,user_id,refresh_hash,expires_at) VALUES($1,$2,$3,$4)
 `
@@ -80,6 +65,27 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const currentAuthAttempts = `-- name: CurrentAuthAttempts :one
+SELECT COALESCE((
+ SELECT attempts FROM app.auth_attempts
+ WHERE kind=$1 AND email_hash=$2
+ AND window_start>statement_timestamp()-$3::integer*interval '1 second'
+),0)::integer
+`
+
+type CurrentAuthAttemptsParams struct {
+	Kind          string
+	EmailHash     string
+	WindowSeconds int32
+}
+
+func (q *Queries) CurrentAuthAttempts(ctx context.Context, arg CurrentAuthAttemptsParams) (int32, error) {
+	row := q.db.QueryRow(ctx, currentAuthAttempts, arg.Kind, arg.EmailHash, arg.WindowSeconds)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const findSessionForLogout = `-- name: FindSessionForLogout :one
@@ -179,6 +185,49 @@ func (q *Queries) GetSessionProfile(ctx context.Context, arg GetSessionProfilePa
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const lockLoginAttempts = `-- name: LockLoginAttempts :exec
+SELECT pg_advisory_xact_lock(hashtextextended('auth.login:' || $1::text, 0))
+`
+
+func (q *Queries) LockLoginAttempts(ctx context.Context, emailHash string) error {
+	_, err := q.db.Exec(ctx, lockLoginAttempts, emailHash)
+	return err
+}
+
+const recordAuthAttempt = `-- name: RecordAuthAttempt :one
+INSERT INTO app.auth_attempts(kind,email_hash,window_start,attempts)
+VALUES($1,$2,statement_timestamp(),1)
+ON CONFLICT (kind,email_hash) DO UPDATE SET
+ attempts=CASE
+    WHEN app.auth_attempts.window_start<=excluded.window_start-$3::integer*interval '1 second' THEN 1
+    ELSE least(app.auth_attempts.attempts+1,$4::integer)
+ END,
+ window_start=CASE
+    WHEN app.auth_attempts.window_start<=excluded.window_start-$3::integer*interval '1 second' THEN excluded.window_start
+    ELSE app.auth_attempts.window_start
+ END
+RETURNING attempts
+`
+
+type RecordAuthAttemptParams struct {
+	Kind          string
+	EmailHash     string
+	WindowSeconds int32
+	MaxAttempts   int32
+}
+
+func (q *Queries) RecordAuthAttempt(ctx context.Context, arg RecordAuthAttemptParams) (int32, error) {
+	row := q.db.QueryRow(ctx, recordAuthAttempt,
+		arg.Kind,
+		arg.EmailHash,
+		arg.WindowSeconds,
+		arg.MaxAttempts,
+	)
+	var attempts int32
+	err := row.Scan(&attempts)
+	return attempts, err
 }
 
 const rememberRotatedRefreshToken = `-- name: RememberRotatedRefreshToken :exec

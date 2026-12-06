@@ -36,9 +36,26 @@ JOIN app.auth_sessions AS s ON s.id = r.session_id
 WHERE r.refresh_hash = sqlc.arg(refresh_hash)
 LIMIT 1;
 
--- name: CountAuthAttempt :one
-INSERT INTO app.auth_attempts(email_hash,attempts) VALUES($1,1)
-ON CONFLICT (email_hash) DO UPDATE SET
- attempts=CASE WHEN app.auth_attempts.window_start<=now()-interval '15 minutes' THEN 1 ELSE least(app.auth_attempts.attempts+1,11) END,
- window_start=CASE WHEN app.auth_attempts.window_start<=now()-interval '15 minutes' THEN now() ELSE app.auth_attempts.window_start END
+-- name: LockLoginAttempts :exec
+SELECT pg_advisory_xact_lock(hashtextextended('auth.login:' || sqlc.arg(email_hash)::text, 0));
+
+-- name: CurrentAuthAttempts :one
+SELECT COALESCE((
+ SELECT attempts FROM app.auth_attempts
+ WHERE kind=sqlc.arg(kind) AND email_hash=sqlc.arg(email_hash)
+ AND window_start>statement_timestamp()-sqlc.arg(window_seconds)::integer*interval '1 second'
+),0)::integer;
+
+-- name: RecordAuthAttempt :one
+INSERT INTO app.auth_attempts(kind,email_hash,window_start,attempts)
+VALUES(sqlc.arg(kind),sqlc.arg(email_hash),statement_timestamp(),1)
+ON CONFLICT (kind,email_hash) DO UPDATE SET
+ attempts=CASE
+    WHEN app.auth_attempts.window_start<=excluded.window_start-sqlc.arg(window_seconds)::integer*interval '1 second' THEN 1
+    ELSE least(app.auth_attempts.attempts+1,sqlc.arg(max_attempts)::integer)
+ END,
+ window_start=CASE
+    WHEN app.auth_attempts.window_start<=excluded.window_start-sqlc.arg(window_seconds)::integer*interval '1 second' THEN excluded.window_start
+    ELSE app.auth_attempts.window_start
+ END
 RETURNING attempts;

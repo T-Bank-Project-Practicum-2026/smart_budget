@@ -5,6 +5,7 @@ import (
 	"errors"
 	"smart_budget/internal/app/auth"
 	"smart_budget/internal/db/apidb"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -12,7 +13,9 @@ import (
 )
 
 const (
-	uniqueViolation = "23505"
+	loginAttempt        = "login"
+	registrationAttempt = "register"
+	uniqueViolation     = "23505"
 )
 
 type Store struct {
@@ -43,8 +46,10 @@ func (s *Store) WithTransaction(ctx context.Context, work func(auth.Transaction)
 	return tx.Commit(ctx)
 }
 
-func (s *Store) CountAttempt(ctx context.Context, emailHash string) (int32, error) {
-	return s.queries.CountAuthAttempt(ctx, emailHash)
+func (s *Store) RegistrationAttempt(ctx context.Context, emailHash string, window time.Duration, maxAttempts int32) (int32, error) {
+	return s.queries.RecordAuthAttempt(ctx, apidb.RecordAuthAttemptParams{
+		Kind: registrationAttempt, EmailHash: emailHash, WindowSeconds: int32(window / time.Second), MaxAttempts: maxAttempts,
+	})
 }
 
 func (s *Store) ActiveSession(ctx context.Context, id, userID string) (auth.ActiveSession, error) {
@@ -84,6 +89,25 @@ func (t transaction) Credentials(ctx context.Context, email string) (auth.User, 
 	}
 
 	return auth.User{ID: row.ID, Email: row.Email, Timezone: row.Timezone, CreatedAt: row.CreatedAt}, row.PasswordHash, err
+}
+
+func (t transaction) LoginAttempts(ctx context.Context, emailHash string, window time.Duration) (int32, error) {
+	// Advisory lock синхронизирует экземпляры API без создания строки на успешном входе.
+	if err := t.queries.LockLoginAttempts(ctx, emailHash); err != nil {
+		return 0, err
+	}
+
+	return t.queries.CurrentAuthAttempts(ctx, apidb.CurrentAuthAttemptsParams{
+		Kind: loginAttempt, EmailHash: emailHash, WindowSeconds: int32(window / time.Second),
+	})
+}
+
+func (t transaction) LoginFailure(ctx context.Context, emailHash string, window time.Duration, maxAttempts int32) error {
+	_, err := t.queries.RecordAuthAttempt(ctx, apidb.RecordAuthAttemptParams{
+		Kind: loginAttempt, EmailHash: emailHash, WindowSeconds: int32(window / time.Second), MaxAttempts: maxAttempts,
+	})
+
+	return err
 }
 
 func (t transaction) CreateSession(ctx context.Context, session auth.ActiveSession, refreshHash string) error {

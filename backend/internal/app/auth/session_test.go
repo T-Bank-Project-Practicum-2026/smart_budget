@@ -2,14 +2,10 @@ package auth_test
 
 import (
 	"errors"
-	pgauth "smart_budget/internal/adapters/postgres/auth"
 	"smart_budget/internal/app/auth"
 	"smart_budget/internal/testutil"
-	"strings"
 	"sync"
 	"testing"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestRefreshRotationAndLogoutOwner(t *testing.T) {
@@ -89,20 +85,4 @@ func TestRefreshRotationAndLogoutOwner(t *testing.T) {
 	if err := db.QueryRow(t.Context(), "SELECT count(*) FROM app.rotated_refresh_tokens").Scan(&remembered); err != nil || remembered != 0 {
 		t.Fatalf("rotated hashes after session deletion: %d, %v", remembered, err)
 	}
-}
-
-func newAttemptTestService(t *testing.T, db *pgxpool.Pool) *auth.Service {
-	t.Helper()
-
-	tokens, err := auth.NewTokens(strings.Repeat("x", 32))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	passwords, err := auth.NewPasswords()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return auth.NewService(pgauth.New(db), tokens, passwords)
 }

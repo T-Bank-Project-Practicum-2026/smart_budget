@@ -4,9 +4,9 @@ DELETE FROM app.auth_sessions WHERE id IN (
 );
 
 -- name: PruneAuthAttempts :execrows
-DELETE FROM app.auth_attempts WHERE email_hash IN (
- SELECT email_hash FROM app.auth_attempts WHERE window_start<now()-interval '1 day' LIMIT 500
-);
+DELETE FROM app.auth_attempts AS a
+USING (SELECT kind,email_hash,window_start FROM app.auth_attempts WHERE window_start<now()-interval '1 day' LIMIT 500) AS expired
+WHERE (a.kind,a.email_hash,a.window_start)=(expired.kind,expired.email_hash,expired.window_start);
 
 -- name: PrunePublishedEvents :execrows
 DELETE FROM app.outbox WHERE id IN (
