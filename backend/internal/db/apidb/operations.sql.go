@@ -279,12 +279,7 @@ func (q *Queries) InsertManualOperation(ctx context.Context, arg InsertManualOpe
 	return i, err
 }
 
-const insertOperation = `-- name: InsertOperation :exec
-INSERT INTO app.operations(id,user_id,import_id,external_id,occurred_at,month,amount_kopecks,currency,merchant,mcc,row_hash,original_merchant)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-`
-
-type InsertOperationParams struct {
+type InsertOperationsParams struct {
 	ID               string
 	UserID           string
 	ImportID         pgtype.Text
@@ -297,24 +292,6 @@ type InsertOperationParams struct {
 	Mcc              string
 	RowHash          pgtype.Text
 	OriginalMerchant pgtype.Text
-}
-
-func (q *Queries) InsertOperation(ctx context.Context, arg InsertOperationParams) error {
-	_, err := q.db.Exec(ctx, insertOperation,
-		arg.ID,
-		arg.UserID,
-		arg.ImportID,
-		arg.ExternalID,
-		arg.OccurredAt,
-		arg.Month,
-		arg.AmountKopecks,
-		arg.Currency,
-		arg.Merchant,
-		arg.Mcc,
-		arg.RowHash,
-		arg.OriginalMerchant,
-	)
-	return err
 }
 
 const listCategories = `-- name: ListCategories :many

@@ -132,5 +132,6 @@ func buildAPI(db *pgxpool.Pool, httpClient *http.Client) (*server.Server, error)
 		SecureCookies: secure, Origins: allowedOrigins, Ready: db.Ping,
 		Token: token, PublicKey: key, Subscriptions: rpc.NewSubscriptionsClient(httpClient, url, token),
 		NotificationQueue: notifications.NewQueue(pgnotifications.NewQueue(db)),
+		Metrics:           server.NewMetrics(),
 	}, nil
 }

@@ -1,0 +1,51 @@
+{
+  "title": "Smart Budget Redpanda (Kafka)",
+  "uid": "smart-budget-redpanda",
+  "timezone": "browser",
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Redpanda Uptime (sec)",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "max(redpanda_application_uptime_seconds_total)",
+          "legendFormat": "Uptime"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Free Disk Space (GB)",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 4, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "min(redpanda_storage_disk_free_bytes) / 1024 / 1024 / 1024",
+          "legendFormat": "Free GB"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Kafka RPC Requests / sec",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(redpanda_rpc_request_latency_seconds_count[2m])) by (method)",
+          "legendFormat": "{{method}}"
+        }
+      ]
+    }
+  ]
+}

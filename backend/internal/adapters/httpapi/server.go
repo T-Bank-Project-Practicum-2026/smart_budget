@@ -29,12 +29,17 @@ type Server struct {
 	Token, PublicKey  string
 	Origins           []string
 	Subscriptions     SubscriptionClient
+	Metrics           *Metrics
 }
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", app.Health("smart_budget"))
 	mux.HandleFunc("GET /api/ready", app.Ready(s.Ready))
+	if s.Metrics != nil {
+		mux.Handle("GET "+metricsPath, s.Metrics.handler)
+	}
+
 	mux.HandleFunc("GET /swagger", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/swagger/", http.StatusMovedPermanently)
 	})
@@ -68,9 +73,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/notifications/test", s.send)
 	mux.HandleFunc("GET /api/v1/notifications", s.list)
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if strings.HasPrefix(r.URL.Path, rpcPath) {
+			r.Pattern = rpcPath
 			rpcHandler.ServeHTTP(w, r)
 
 			return
@@ -94,4 +100,10 @@ func (s *Server) Handler() http.Handler {
 
 		mux.ServeHTTP(w, r)
 	})
+
+	if s.Metrics == nil {
+		return handler
+	}
+
+	return s.Metrics.middleware(handler)
 }

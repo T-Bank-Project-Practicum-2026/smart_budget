@@ -185,7 +185,7 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 		}
 	}
 
-	importedRows := 0
+	operations := make([]finance.InsertOperationParams, 0, len(candidates))
 	changedMonths := make(map[time.Time]bool)
 
 	for _, candidate := range candidates {
@@ -207,7 +207,7 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 			continue
 		}
 
-		if err := q.InsertOperation(ctx, finance.InsertOperationParams{
+		operations = append(operations, finance.InsertOperationParams{
 			ID:               uuid.NewString(),
 			UserID:           userID,
 			ImportID:         importID,
@@ -220,15 +220,21 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 			MCC:              candidate.row.MCC,
 			RowHash:          candidate.row.RowHash,
 			OriginalMerchant: candidate.row.Merchant,
-		}); err != nil {
-			return Import{}, false, err
-		}
+		})
 
 		existing[candidate.row.ExternalID] = domain.ImportedOperation{
 			RowHash: candidate.row.RowHash, Merchant: candidate.row.Merchant,
 		}
-		importedRows++
 		changedMonths[candidate.month] = true
+	}
+
+	var importedRows int64
+
+	if len(operations) > 0 {
+		importedRows, err = q.InsertOperations(ctx, operations)
+		if err != nil {
+			return Import{}, false, err
+		}
 	}
 
 	errorsJSON, err := json.Marshal(collected.errors)

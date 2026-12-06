@@ -5,7 +5,7 @@ SWAGGER_IMAGE := smart-budget-swagger:local
 PROTO_IMAGE := smart-budget-proto:local
 GENERATOR_DOCKER = docker run --rm --user "$$(id -u):$$(id -g)" -e GOCACHE=/tmp/go-build -e GOPATH=/tmp/go -e XDG_CACHE_HOME=/tmp/cache
 
-.PHONY: generate generate-sql proto proto-tool check-proto swagger swagger-tool check-swagger check-generated init help up down logs lint lint-fix test migrate migrate-status
+.PHONY: generate generate-sql proto proto-tool check-proto swagger swagger-tool check-swagger check-generated init help up down logs lint lint-fix test migrate migrate-down migrate-status
 help:
 	@echo "make swagger   Обновить api/openapi.yaml из Go-кода"
 	@echo "make check-swagger  Проверить актуальность OpenAPI"
@@ -14,6 +14,7 @@ help:
 	@echo "make check-generated  Check SQL, Protobuf and OpenAPI are up to date"
 	@echo "make init      Generate missing local secrets in .env"
 	@echo "make migrate   Apply SQL migrations"
+	@echo "make migrate-down  Roll back the last applied app migration"
 	@echo "make migrate-status  Show migration status"
 	@echo "make up        Build and start frontend + API + worker + notifications + Redpanda + PostgreSQL"
 	@echo "make down      Stop containers (preserve volumes)"
@@ -51,6 +52,9 @@ test:
 
 migrate:
 	$(COMPOSE) run --build --rm migrate up
+
+migrate-down:
+	$(COMPOSE) run --build --rm migrate down
 
 migrate-status:
 	$(COMPOSE) run --build --rm migrate status

@@ -102,7 +102,7 @@ type ImportWriter interface {
 	GetImport(ctx context.Context, userID, id string) (domain.Import, error)
 	CompleteImport(context.Context, CompleteImportParams) error
 	FindOperationsByExternalIDs(ctx context.Context, userID string, externalIDs []string) ([]domain.ImportedOperation, error)
-	InsertOperation(context.Context, InsertOperationParams) error
+	InsertOperations(context.Context, []InsertOperationParams) (int64, error)
 	GetOperation(ctx context.Context, userID, id string) (domain.Operation, error)
 	InsertManualOperation(context.Context, InsertManualOperationParams) (domain.Operation, error)
 	GetOperationByCreateKey(ctx context.Context, userID, key string) (domain.Operation, error)

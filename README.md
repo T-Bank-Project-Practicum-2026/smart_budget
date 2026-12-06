@@ -25,6 +25,7 @@ Swagger UI: http://localhost:3000/swagger/ — документация и OpenA
 | `make check-swagger` | Проверить актуальность OpenAPI |
 | `make check-generated` | Проверить актуальность SQL-методов, Protobuf и OpenAPI |
 | `make migrate` | Применить SQL-миграции |
+| `make migrate-down` | Откатить последнюю применённую миграцию приложения |
 | `make migrate-status` | Показать состояние миграций |
 
 В GoLand открывайте корень проекта: `go.work` подключает модуль `backend/`. В Settings → Go → Go Modules должна быть включена `Enable Go modules integration`. В Go SDK выберите Go 1.27.1 или новее, как требует `backend/go.mod`.
@@ -51,6 +52,8 @@ Swagger UI: http://localhost:3000/swagger/ — документация и OpenA
 
 Миграции лежат в `backend/migrations/`, SQL-запросы — в `backend/queries/`. После изменения SQL запускайте `make generate`. Применённые миграции не редактируйте.
 
+`make migrate-down` выполняет секцию Goose `Down` последней применённой миграции в истории приложения. У notifications отдельная история. Откат может удалить данные, если этого требует секция `Down`.
+
 ## Redpanda
 
 Брокер работает на `kafka:9092` по протоколу Kafka. Worker забирает события из outbox и отправляет их в топик `notifications.requested.v2` в бинарном формате Protobuf. `kafka-init` создаёт этот топик, notifications читает его в группе `notifications-v2`.
@@ -71,7 +74,7 @@ Swagger UI: http://localhost:3000/swagger/ — документация и OpenA
 APP_ORIGINS=http://localhost:3000,http://localhost:5173,http://192.168.1.10:3000
 ```
 
-Указывайте схему, хост и порт из браузера, без пути и завершающего `/`. Адреса разделяются запятыми; пробелы вокруг них допускаются. `localhost`, `127.0.0.1` и LAN-IP — разные origin. После изменения `.env` пересоздайте API: `docker compose up -d --no-deps backend`; обычный restart не обновляет окружение. При деплое `.env` не копируется через rsync, поэтому `APP_ORIGINS` нужно настроить на самом сервере.
+Указывайте схему, хост и порт из браузера, без пути и завершающего `/`. Адреса разделяются запятыми; пробелы вокруг них допускаются. `localhost`, `127.0.0.1` и LAN-IP — разные origin. После изменения `.env` пересоздайте API: `docker compose up -d --no-deps backend`; обычный restart не обновляет окружение. Для деплоя задайте `APP_ORIGINS` в `.env` на сервере.
 
 ## Уведомления
 

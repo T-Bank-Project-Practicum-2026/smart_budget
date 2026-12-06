@@ -48,6 +48,7 @@ func (s *Server) createTBankImport(w http.ResponseWriter, r *http.Request) {
 		IdempotencyKey: r.Header.Get("Idempotency-Key"),
 	})
 	if err != nil {
+		s.Metrics.importEvent("error")
 		respondError(w, err)
 
 		return
@@ -56,6 +57,8 @@ func (s *Server) createTBankImport(w http.ResponseWriter, r *http.Request) {
 	status := http.StatusCreated
 	if replayed {
 		status = http.StatusOK
+	} else {
+		s.Metrics.importEvent("success")
 	}
 
 	writeSuccess(w, status, imported)

@@ -40,6 +40,7 @@ func (s *Server) createGoal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.Metrics.goalEvent("created")
 	writeSuccess(w, http.StatusCreated, goal)
 }
 
@@ -108,6 +109,7 @@ func (s *Server) addGoalProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.Metrics.goalEvent("progress_added")
 	writeSuccess(w, http.StatusOK, goal)
 }
 
@@ -136,5 +138,6 @@ func (s *Server) deleteGoal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	s.Metrics.goalEvent("deleted")
 	writeSuccess(w, http.StatusOK, nil)
 }

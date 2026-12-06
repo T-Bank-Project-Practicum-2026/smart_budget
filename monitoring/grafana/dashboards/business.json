@@ -1,0 +1,180 @@
+{
+  "title": "Smart Budget Business & Product",
+  "uid": "smart-budget-business",
+  "timezone": "browser",
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "title": "User Registrations",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(smart_budget_auth_events_total{action=\"register\"}) or vector(0)",
+          "legendFormat": "Registrations"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Goals Created",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(smart_budget_goals_events_total{action=\"created\"}) or vector(0)",
+          "legendFormat": "Goals Created"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "T-Bank Imports (Success)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(smart_budget_imports_events_total{status=\"success\"}) or vector(0)",
+          "legendFormat": "Imports"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Category Changes",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(smart_budget_category_changes_total) or vector(0)",
+          "legendFormat": "Changes"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Product Activity Rate (events/min)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(smart_budget_goals_events_total[5m])) by (action) * 60",
+          "legendFormat": "Goal: {{action}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(smart_budget_auth_events_total[5m])) by (action) * 60",
+          "legendFormat": "Auth: {{action}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "rate(smart_budget_category_changes_total[5m]) * 60",
+          "legendFormat": "Category changed"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "T-Bank Imports (Success vs Errors / min)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(smart_budget_imports_events_total[5m])) by (status) * 60",
+          "legendFormat": "Import {{status}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0
+        }
+      }
+    }
+  ]
+}

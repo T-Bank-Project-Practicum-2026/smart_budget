@@ -197,6 +197,7 @@ func (s *Server) changeOperationCategory(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	s.Metrics.categoryChanged()
 	writeSuccess(w, http.StatusOK, operation)
 }
 

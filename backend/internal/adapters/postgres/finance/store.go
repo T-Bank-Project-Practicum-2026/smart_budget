@@ -340,8 +340,19 @@ func (q queries) FindOperationsByExternalIDs(ctx context.Context, userID string,
 	return rows, nil
 }
 
-func (q queries) InsertOperation(ctx context.Context, arg finance.InsertOperationParams) error {
-	return q.db.InsertOperation(ctx, apidb.InsertOperationParams{ID: arg.ID, UserID: arg.UserID, ImportID: pgtype.Text{String: arg.ImportID, Valid: true}, ExternalID: pgtype.Text{String: arg.ExternalID, Valid: true}, OccurredAt: arg.OccurredAt, Month: date(arg.Month), AmountKopecks: arg.AmountKopecks, Currency: arg.Currency, Merchant: arg.Merchant, Mcc: arg.MCC, RowHash: pgtype.Text{String: arg.RowHash, Valid: true}, OriginalMerchant: pgtype.Text{String: arg.OriginalMerchant, Valid: true}})
+func (q queries) InsertOperations(ctx context.Context, operations []finance.InsertOperationParams) (int64, error) {
+	rows := make([]apidb.InsertOperationsParams, 0, len(operations))
+
+	for _, arg := range operations {
+		rows = append(rows, apidb.InsertOperationsParams{
+			ID: arg.ID, UserID: arg.UserID, ImportID: pgtype.Text{String: arg.ImportID, Valid: true},
+			ExternalID: pgtype.Text{String: arg.ExternalID, Valid: true}, OccurredAt: arg.OccurredAt, Month: date(arg.Month),
+			AmountKopecks: arg.AmountKopecks, Currency: arg.Currency, Merchant: arg.Merchant, Mcc: arg.MCC,
+			RowHash: pgtype.Text{String: arg.RowHash, Valid: true}, OriginalMerchant: pgtype.Text{String: arg.OriginalMerchant, Valid: true},
+		})
+	}
+
+	return q.db.InsertOperations(ctx, rows)
 }
 
 func (q queries) InsertManualOperation(ctx context.Context, arg finance.InsertManualOperationParams) (domain.Operation, error) {
