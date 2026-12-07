@@ -9,7 +9,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
-	"smart_budget/internal/postgres"
+	"smart_budget/internal/adapters/postgres"
 	"smart_budget/migrations"
 	"syscall"
 	"time"
@@ -17,6 +17,11 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
+)
+
+const (
+	appBaseline           = 4
+	notificationsBaseline = 3
 )
 
 func main() {
@@ -141,8 +146,8 @@ func requireCurrentHistory(ctx context.Context, db *sql.DB) error {
 		table    string
 		baseline int64
 	}{
-		{table: "public.goose_db_version", baseline: 4},
-		{table: "notifications.goose_db_version", baseline: 3},
+		{table: "public.goose_db_version", baseline: appBaseline},
+		{table: "notifications.goose_db_version", baseline: notificationsBaseline},
 	} {
 		var exists bool
 

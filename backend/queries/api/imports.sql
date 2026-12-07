@@ -6,11 +6,11 @@ VALUES($1,$2,$3,$4,$5);
 SELECT id FROM app.imports WHERE user_id=$1 AND idempotency_key=$2;
 
 -- name: GetImport :one
-SELECT id,user_id,idempotency_key,file_name,file_hash,status,total_rows,imported_rows,skipped_rows,duplicate_rows,conflict_rows,failed_rows,errors,errors_truncated,created_at,finished_at
+SELECT *
 FROM app.imports WHERE id=$1 AND user_id=$2;
 
 -- name: ListImports :many
-SELECT id,user_id,idempotency_key,file_name,file_hash,status,total_rows,imported_rows,skipped_rows,duplicate_rows,conflict_rows,failed_rows,errors,errors_truncated,created_at,finished_at
+SELECT *
 FROM app.imports WHERE user_id=$1 ORDER BY created_at DESC, id DESC LIMIT 50;
 
 -- name: CompleteImport :exec
