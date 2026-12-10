@@ -94,6 +94,7 @@ type ImportReader interface {
 	ListOperations(context.Context, ListOperationsParams) ([]domain.OperationListItem, error)
 	GetExpensesByCategory(ctx context.Context, userID string, month time.Time) ([]domain.Expense, error)
 	GetOperation(ctx context.Context, userID, id string) (domain.Operation, error)
+	ListMCCCategories(ctx context.Context) (map[string]string, error)
 }
 
 type ImportWriter interface {
@@ -109,6 +110,7 @@ type ImportWriter interface {
 	UpdateOperation(context.Context, UpdateOperationParams) (domain.Operation, error)
 	DeleteOperation(ctx context.Context, userID, id string) error
 	CategoryExists(context.Context, string) (bool, error)
+	ListMCCCategories(ctx context.Context) (map[string]string, error)
 }
 
 type LedgerWriter interface {
@@ -198,6 +200,8 @@ type InsertOperationParams struct {
 	Currency         string
 	Merchant         string
 	MCC              string
+	CategoryID       *string
+	CategoryManual   bool
 	RowHash          string
 	OriginalMerchant string
 }

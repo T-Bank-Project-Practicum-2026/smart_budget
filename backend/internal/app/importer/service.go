@@ -185,6 +185,11 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 		}
 	}
 
+	mccCategories, err := q.ListMCCCategories(ctx)
+	if err != nil {
+		return Import{}, false, err
+	}
+
 	operations := make([]finance.InsertOperationParams, 0, len(candidates))
 	changedMonths := make(map[time.Time]bool)
 
@@ -207,6 +212,13 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 			continue
 		}
 
+		var categoryID *string
+
+		if catID, ok := mccCategories[candidate.row.MCC]; ok {
+			id := catID
+			categoryID = &id
+		}
+
 		operations = append(operations, finance.InsertOperationParams{
 			ID:               uuid.NewString(),
 			UserID:           userID,
@@ -218,6 +230,8 @@ func (s *Service) Import(ctx context.Context, userID string, input Input) (Impor
 			Currency:         candidate.row.Currency,
 			Merchant:         candidate.row.Merchant,
 			MCC:              candidate.row.MCC,
+			CategoryID:       categoryID,
+			CategoryManual:   false,
 			RowHash:          candidate.row.RowHash,
 			OriginalMerchant: candidate.row.Merchant,
 		})

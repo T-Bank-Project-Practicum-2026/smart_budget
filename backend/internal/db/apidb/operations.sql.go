@@ -290,6 +290,8 @@ type InsertOperationsParams struct {
 	Currency         string
 	Merchant         string
 	Mcc              string
+	CategoryID       pgtype.Text
+	CategoryManual   bool
 	RowHash          pgtype.Text
 	OriginalMerchant pgtype.Text
 }
@@ -308,6 +310,37 @@ func (q *Queries) ListCategories(ctx context.Context) ([]AppCategory, error) {
 	for rows.Next() {
 		var i AppCategory
 		if err := rows.Scan(&i.ID, &i.Name, &i.Color); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMCCCategories = `-- name: ListMCCCategories :many
+SELECT mcc_code::text AS mcc_code, app_category_id::text AS category_id
+FROM public.mcc_codes
+WHERE app_category_id IS NOT NULL
+`
+
+type ListMCCCategoriesRow struct {
+	MccCode    string
+	CategoryID string
+}
+
+func (q *Queries) ListMCCCategories(ctx context.Context) ([]ListMCCCategoriesRow, error) {
+	rows, err := q.db.Query(ctx, listMCCCategories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMCCCategoriesRow
+	for rows.Next() {
+		var i ListMCCCategoriesRow
+		if err := rows.Scan(&i.MccCode, &i.CategoryID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

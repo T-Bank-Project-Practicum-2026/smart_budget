@@ -119,7 +119,7 @@ func TestOperationsCategoryHTTP(t *testing.T) {
 	var categories CategoriesResponse
 
 	call("a", "GET", "/api/v1/categories", "", 200, &categories)
-	if len(categories.Data) != 7 {
+	if len(categories.Data) != 33 {
 		t.Fatalf("categories: %+v", categories.Data)
 	}
 
@@ -131,7 +131,7 @@ func TestOperationsCategoryHTTP(t *testing.T) {
 	var page OperationsResponse
 
 	call("a", "GET", list, "", 200, &page)
-	if len(page.Data) != 1 || page.Data[0].CategoryID != nil || page.NextCursor != nil {
+	if len(page.Data) != 1 || page.Data[0].CategoryID == nil || *page.Data[0].CategoryID != "groceries" || page.NextCursor != nil {
 		t.Fatalf("initial operations: %+v", page)
 	}
 
@@ -154,7 +154,7 @@ func TestOperationsCategoryHTTP(t *testing.T) {
 		}
 	}
 
-	assertSummary("")
+	assertSummary("groceries")
 
 	for _, tc := range []struct {
 		origin, csrf, account string

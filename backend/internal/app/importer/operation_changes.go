@@ -112,10 +112,23 @@ func (s *Service) CreateOperation(ctx context.Context, userID, key string, input
 		return Operation{}, false, err
 	}
 
+	categoryManual := category != nil
+	if category == nil && input.MCC != "" {
+		mccCategories, err := q.ListMCCCategories(ctx)
+		if err != nil {
+			return Operation{}, false, err
+		}
+
+		if catID, ok := mccCategories[input.MCC]; ok {
+			id := catID
+			category = &id
+		}
+	}
+
 	row, err := q.InsertManualOperation(ctx, finance.InsertManualOperationParams{
 		ID: uuid.NewString(), UserID: userID, OccurredAt: input.OccurredAt, Month: month,
 		AmountKopecks: amount, Merchant: input.Merchant, MCC: input.MCC, CategoryID: category,
-		CategoryManual: category != nil, Ignored: input.Ignored, CreateKey: key, CreateHash: createHash,
+		CategoryManual: categoryManual, Ignored: input.Ignored, CreateKey: key, CreateHash: createHash,
 	})
 	if errors.Is(err, finance.ErrNotFound) {
 		row, err = q.GetOperationByCreateKey(ctx, userID, key)

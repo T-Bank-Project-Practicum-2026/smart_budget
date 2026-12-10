@@ -10,7 +10,6 @@ import (
 	"io"
 	"math"
 	domain "smart_budget/internal/domain/finance"
-	"smart_budget/internal/domain/mcc"
 	"smart_budget/internal/domain/statement"
 	"strconv"
 	"strings"
@@ -238,7 +237,7 @@ func parseRecord(record []string, columns columns) (statement.Row, bool, error) 
 	}
 
 	mccCode := strings.TrimSpace(field(record, columns.mcc))
-	if mccCode != "" && !mcc.IsCode(mccCode) {
+	if mccCode != "" && !domain.IsMCCCode(mccCode) {
 		return statement.Row{}, false, errors.New("неверный MCC")
 	}
 

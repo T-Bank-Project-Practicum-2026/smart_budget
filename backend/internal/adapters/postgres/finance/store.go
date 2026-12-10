@@ -347,7 +347,7 @@ func (q queries) InsertOperations(ctx context.Context, operations []finance.Inse
 		rows = append(rows, apidb.InsertOperationsParams{
 			ID: arg.ID, UserID: arg.UserID, ImportID: pgtype.Text{String: arg.ImportID, Valid: true},
 			ExternalID: pgtype.Text{String: arg.ExternalID, Valid: true}, OccurredAt: arg.OccurredAt, Month: date(arg.Month),
-			AmountKopecks: arg.AmountKopecks, Currency: arg.Currency, Merchant: arg.Merchant, Mcc: arg.MCC,
+			AmountKopecks: arg.AmountKopecks, Currency: arg.Currency, Merchant: arg.Merchant, Mcc: arg.MCC, CategoryID: textValue(arg.CategoryID), CategoryManual: arg.CategoryManual,
 			RowHash: pgtype.Text{String: arg.RowHash, Valid: true}, OriginalMerchant: pgtype.Text{String: arg.OriginalMerchant, Valid: true},
 		})
 	}
@@ -494,4 +494,19 @@ func operation(row apidb.AppOperation) domain.Operation {
 		DeletedAt:      row.DeletedAt,
 		CreateHash:     optional(row.CreateHash.String, row.CreateHash.Valid),
 	}
+}
+
+func (q queries) ListMCCCategories(ctx context.Context) (map[string]string, error) {
+	rows, err := q.db.ListMCCCategories(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make(map[string]string, len(rows))
+
+	for _, row := range rows {
+		result[row.MccCode] = row.CategoryID
+	}
+
+	return result, nil
 }
