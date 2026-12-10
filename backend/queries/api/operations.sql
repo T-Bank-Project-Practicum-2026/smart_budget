@@ -4,8 +4,8 @@ FROM app.operations
 WHERE user_id=$1 AND external_id = ANY(sqlc.arg(external_ids)::text[]);
 
 -- name: InsertOperations :copyfrom
-INSERT INTO app.operations(id,user_id,import_id,external_id,occurred_at,month,amount_kopecks,currency,merchant,mcc,row_hash,original_merchant)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,sqlc.arg(original_merchant));
+INSERT INTO app.operations(id,user_id,import_id,external_id,occurred_at,month,amount_kopecks,currency,merchant,mcc,category_id,category_manual,row_hash,original_merchant)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,sqlc.arg(original_merchant));
 
 -- name: InsertManualOperation :one
 INSERT INTO app.operations(id,user_id,source,occurred_at,month,amount_kopecks,currency,merchant,mcc,category_id,category_manual,ignored,create_key,create_hash)
@@ -99,3 +99,8 @@ ORDER BY expenses.amount DESC, category_id NULLS LAST;
 SELECT COALESCE(sum(amount), 0)::text AS amount_kopecks
 FROM app.budget_expenses
 WHERE user_id = $1 AND month = $2;
+
+-- name: ListMCCCategories :many
+SELECT mcc_code::text AS mcc_code, app_category_id::text AS category_id
+FROM public.mcc_codes
+WHERE app_category_id IS NOT NULL;

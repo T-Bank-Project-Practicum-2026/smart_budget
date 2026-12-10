@@ -3,14 +3,16 @@ package finance
 import (
 	"errors"
 	"math"
-	"smart_budget/internal/domain/mcc"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 )
 
-const maxOperationYear = 9999
+const (
+	maxOperationYear = 9999
+	mccCodeLength    = 4
+)
 
 var ErrInvalidOperation = errors.New("invalid_operation")
 
@@ -40,6 +42,20 @@ func ValidMerchant(merchant string) bool {
 	return merchant != "" && utf8.ValidString(merchant) && !strings.ContainsRune(merchant, 0)
 }
 
+func IsMCCCode(value string) bool {
+	if len(value) != mccCodeLength {
+		return false
+	}
+
+	for i := range len(value) {
+		if value[i] < '0' || value[i] > '9' {
+			return false
+		}
+	}
+
+	return true
+}
+
 func ValidMCC(value string) bool {
-	return value == "" || mcc.IsCode(value)
+	return value == "" || IsMCCCode(value)
 }

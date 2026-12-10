@@ -39,6 +39,8 @@ func (r iteratorForInsertOperations) Values() ([]interface{}, error) {
 		r.rows[0].Currency,
 		r.rows[0].Merchant,
 		r.rows[0].Mcc,
+		r.rows[0].CategoryID,
+		r.rows[0].CategoryManual,
 		r.rows[0].RowHash,
 		r.rows[0].OriginalMerchant,
 	}, nil
@@ -49,5 +51,5 @@ func (r iteratorForInsertOperations) Err() error {
 }
 
 func (q *Queries) InsertOperations(ctx context.Context, arg []InsertOperationsParams) (int64, error) {
-	return q.db.CopyFrom(ctx, []string{"app", "operations"}, []string{"id", "user_id", "import_id", "external_id", "occurred_at", "month", "amount_kopecks", "currency", "merchant", "mcc", "row_hash", "original_merchant"}, &iteratorForInsertOperations{rows: arg})
+	return q.db.CopyFrom(ctx, []string{"app", "operations"}, []string{"id", "user_id", "import_id", "external_id", "occurred_at", "month", "amount_kopecks", "currency", "merchant", "mcc", "category_id", "category_manual", "row_hash", "original_merchant"}, &iteratorForInsertOperations{rows: arg})
 }
