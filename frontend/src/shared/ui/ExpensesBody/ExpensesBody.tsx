@@ -31,7 +31,7 @@ export default function ExpensesBody({
         </div>
         <div className={styles.content}>
           <span>{merchant}</span>
-          <CategoryBadge title={mcc} color="#33ff00" />
+          <CategoryBadge categoryId={categoryId} title={mcc} color="#33ff00" />
         </div>
       </div>
 
