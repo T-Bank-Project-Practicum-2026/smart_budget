@@ -14,7 +14,7 @@ export interface CategoryBadgeProps {
 
 export function CategoryBadge({
   image,
-                                categoryId,
+  categoryId,
   color,
   title,
   value,
@@ -22,7 +22,8 @@ export function CategoryBadge({
   style,
 }: CategoryBadgeProps) {
   const iconSrc =
-      image ?? (categoryId ? `/icons/${categoryId}.svg` : "/icons/uncategorized.svg");
+    image ??
+    (categoryId ? `/icons/${categoryId}.svg` : "/icons/uncategorized.svg");
 
   return (
     <div
@@ -35,14 +36,14 @@ export function CategoryBadge({
     >
       <div style={{ backgroundColor: color }} className={styles.icon_container}>
         <img
-            className={styles.icon}
-            src={iconSrc}
-            alt={title ?? categoryId ?? "category"}
-            onError={(e) => {
-              if (!e.currentTarget.src.endsWith("/icons/uncategorized.svg")) {
-                e.currentTarget.src = "/icons/uncategorized.svg";
-              }
-            }}
+          className={styles.icon}
+          src={iconSrc}
+          alt={title ?? categoryId ?? "category"}
+          onError={(e) => {
+            if (!e.currentTarget.src.endsWith("/icons/uncategorized.svg")) {
+              e.currentTarget.src = "/icons/uncategorized.svg";
+            }
+          }}
         />
       </div>
       {title ? <a className={styles.title}>{title}</a> : ""}
