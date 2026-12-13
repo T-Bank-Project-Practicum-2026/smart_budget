@@ -55,7 +55,13 @@ export default function ExpensesHeader({
           </div>
         </div>
       </div>
-      <a>- {formatCurrency(total)}</a>
+      <a>
+        {total > 0
+          ? `+ ${formatCurrency(total)}`
+          : total < 0
+            ? `- ${formatCurrency(Math.abs(total))}`
+            : formatCurrency(0)}
+      </a>
     </div>
   );
 }
