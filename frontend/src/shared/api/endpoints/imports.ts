@@ -1,3 +1,4 @@
+import { StatementStatus } from "@/shared/config/importStatementStatuses";
 import { GET } from "../client";
 
 export type ImportError = {
@@ -18,7 +19,7 @@ export type Import = {
   id: string;
   importedRows: number;
   skippedRows: number;
-  status: string;
+  status: StatementStatus;
   totalRows: number;
 };
 

@@ -19,9 +19,21 @@
   margin-bottom: 12px;
   font-weight: bold;
 
-  & img {
-    height: 1lh;
-    width: 1lh;
+  & .logo {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    width: 36px;
+    background-image: linear-gradient(to right, #fbd506, #fff501);
+    outline: 1px solid #fbd506;
+    border-radius: 8px;
+
+    & img {
+      height: 18px;
+      width: 18px;
+    }
   }
 }
 
@@ -31,7 +43,24 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px dashed gray;
+  border-bottom: 1px solid var(--color-gray-2);
+  padding: 4px 0;
+}
+
+.row_title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  & img {
+    height: 1em;
+    width: 1em;
+  }
+
+  & span {
+  }
 }
 
 .date {
