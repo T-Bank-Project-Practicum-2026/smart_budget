@@ -22,6 +22,7 @@ export function GoalRow({
   isExample = false,
   percent,
   onProgress,
+  onDelete,
 }: GoalProps) {
   return (
     <div className={styles.container}>
@@ -88,7 +89,7 @@ export function GoalRow({
         <div className={styles.buttons}>
           <Button image={BanknoteArrowDown} onClick={() => onProgress?.(id)} />
           <Button image={Edit} />
-          <Button image={Trash} />
+          <Button image={Trash} onClick={() => onDelete?.(id)} />
         </div>
       )}
     </div>

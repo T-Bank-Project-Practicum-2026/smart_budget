@@ -28,7 +28,7 @@ function refreshSession(): Promise<boolean> {
 }
 
 async function request<T>(
-  method: "GET" | "POST" | "PATCH" | "PUT",
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   endpoint: string,
   body?: unknown,
   accountId?: string,
@@ -129,4 +129,8 @@ export function PATCH<T>(
 
 export function PUT<T>(endpoint: string, body: unknown): Promise<T> {
   return request<T>("PUT", endpoint, body);
+}
+
+export function DELETE<T>(endpoint: string, accountId?: string): Promise<T> {
+  return request<T>("DELETE", endpoint, undefined, accountId);
 }

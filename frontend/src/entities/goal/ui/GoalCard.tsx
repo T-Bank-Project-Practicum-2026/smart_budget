@@ -23,6 +23,7 @@ export type GoalProps = {
   percent: number;
   isExample?: boolean;
   onProgress?: (id: string) => void;
+  onDelete?: (id: string) => void;
 };
 
 export function GoalCard({
@@ -36,6 +37,7 @@ export function GoalCard({
   isExample = false,
   percent,
   onProgress,
+  onDelete,
 }: GoalProps) {
   return (
     <div className={styles.container}>
@@ -103,7 +105,7 @@ export function GoalCard({
         <div className={styles.buttons}>
           <Button image={BanknoteArrowDown} onClick={() => onProgress?.(id)} />
           <Button image={Edit} />
-          <Button image={Trash} />
+          <Button image={Trash} onClick={() => onDelete?.(id)} />
         </div>
       )}
     </div>
