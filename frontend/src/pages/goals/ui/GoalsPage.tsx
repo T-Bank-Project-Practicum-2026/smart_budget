@@ -1,5 +1,5 @@
 import { Dispatch, SetStateAction, useState } from "react";
-import { GoalCard, GoalRow } from "@/entities/goal";
+import { GoalCard, GoalRow, GoalSkeleton } from "@/entities/goal";
 import styles from "./GoalsPage.module.scss";
 import Button from "@/shared/ui/Button";
 import Plus from "@shared/ui/logo/plus.svg";
@@ -44,6 +44,19 @@ function ViewSelector({ view, setView }: ViewSelectorProps) {
   );
 }
 
+const EXAMPLE_GOALS: Goal[] = [
+  {
+    createdAt: "20-10-2026",
+    currentKopecks: "0",
+    deadline: new Date(1803772800000),
+    id: "1",
+    name: "Машина",
+    recommendedMonthlyKopecks: "10000000",
+    targetKopecks: "100000",
+    updatedAt: new Date(),
+  },
+];
+
 export function GoalsPage() {
   const [isOpenModal, setIsOpenModal] = useState<boolean>(false);
   const goals = useGoals();
@@ -66,13 +79,11 @@ export function GoalsPage() {
         (Number(goal.recommendedMonthlyKopecks) / 100).toFixed(2),
       ),
       isExample,
-      percent: Number(
-        (
-          Number(goal.currentKopecks) /
-          100 /
-          Number(goal.targetKopecks) /
-          100
-        ).toFixed(2),
+      percent: Math.min(
+        100,
+        Number(goal.targetKopecks) > 0
+          ? (Number(goal.currentKopecks) / Number(goal.targetKopecks)) * 100
+          : 0,
       ),
       onProgress: (id: string) => setProgressGoal(goal),
     };
@@ -91,7 +102,11 @@ export function GoalsPage() {
       </section>
       {goals.isPending && (
         <section>
-          <div>Загрузка целей...</div>
+          <div className={goalsClass}>
+            {[0, 1, 2].map((i) => (
+              <GoalSkeleton key={i} view={view} />
+            ))}
+          </div>
         </section>
       )}
 
@@ -103,24 +118,22 @@ export function GoalsPage() {
         </section>
       )}
 
-      {/*       
-      {data.length === 0 && (
+      {/* {goals.data && goals.data.length === 0 && (
         <section>
           <h2 className={styles.example_title}>
             У вас нет целей. Можно добавить из предложенных
           </h2>
           <div className={goalsClass}>
-            {data.map((goal) => renderGoal(goal, true))}
+            {EXAMPLE_GOALS.map((goal) => renderGoal(goal, true))}
           </div>
+        </section>
+      )} */}
+
+      {goals.data && goals.data.length === 0 && (
+        <section>
+          <h2 className={styles.example_title}>У вас нет целей</h2>
         </section>
       )}
-      {data.length !== 0 && (
-        <section>
-          <div className={goalsClass}>
-            {data.map((goal) => renderGoal(goal, false))}
-          </div>
-        </section>
-      )}{" "} */}
 
       <CreateGoalModal
         isOpen={isOpenModal}

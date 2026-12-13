@@ -18,9 +18,9 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   gap: 18px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-card);
 }
 
 .loading {
@@ -32,7 +32,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   background-color: #44444475;
   backdrop-filter: blur(5px);
   color: black;

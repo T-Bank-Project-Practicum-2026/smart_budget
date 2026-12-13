@@ -11,7 +11,6 @@ export type CreateGoalModalProps = {
   onClose: () => void;
 };
 
-// "1 234 567" -> "1234567"
 const parseAmountToKopecks = (formatted: string): string => {
   const rubles = Number(formatted.replace(/\D/g, "") || "0");
   return String(rubles * 100);

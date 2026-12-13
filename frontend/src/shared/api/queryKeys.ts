@@ -10,4 +10,5 @@ export const QueryKeys = {
   goals: getKey("goals", "QUERY"),
   expenses: getKey("expenses", "QUERY"),
   operations: getKey("operations", "QUERY"),
+  createOperation: getKey("createOperation", "MUTATION"),
 };

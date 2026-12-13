@@ -28,7 +28,9 @@ export function GoalRow({
       {/* Левая часть: заголовок + прогресс */}
       <div className={styles.main}>
         <div className={styles.title}>
-          <h3>{title}</h3>
+          <div className={styles.title_text}>
+            <h3>{title}</h3>
+          </div>
           <CategoryBadge
             image={Percent}
             color="#FF0000"

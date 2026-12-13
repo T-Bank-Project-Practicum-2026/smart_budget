@@ -1,12 +1,12 @@
 import { GET } from "../client";
 
 export type Operation = {
-  categoryId: string | null;
+  categoryId: string;
   id: string;
   externalId: string;
-  occurredAt: string; // ISO
-  month: string; // "2026-10"
-  amount: string; // "-17999" — в копейках, со знаком
+  occurredAt: string;
+  month: string;
+  amount: string;
   currency: "RUB" | "USD" | "EUR";
   merchant: string;
   mcc: string;

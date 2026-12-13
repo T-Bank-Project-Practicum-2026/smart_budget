@@ -1,0 +1,39 @@
+.item {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: var(--border-radius, 8px);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+
+  > * {
+    transition:
+      filter 0.3s ease,
+      transform 0.3s ease;
+  }
+
+  &:focus-visible {
+    outline: 2px dashed var(--color-black);
+    outline-offset: 2px;
+  }
+
+  &:hover > * {
+    filter: brightness(1.1);
+    transform: scale(1.05);
+  }
+}
+
+/* Серые только те, что не выбраны, когда есть выбор */
+.dimmed > * {
+  filter: grayscale(1);
+}
+
+/* Hover по серому — возвращаем цвет */
+.dimmed:hover > * {
+  filter: grayscale(0) brightness(1.1);
+  transform: scale(1.05);
+}
+
+.selected > * {
+}

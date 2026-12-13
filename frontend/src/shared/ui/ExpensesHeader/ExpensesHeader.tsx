@@ -3,36 +3,56 @@ import styles from "./ExpensesHeader.module.scss";
 import { formatCurrency } from "../../lib/format-currency";
 import { CategoryBadge } from "../../../entities/category";
 import image from "./chevron-down.svg";
+import { Operation } from "@/shared/api/endpoints/getOperations";
+import {
+  getCategory,
+  getCategoryIconUrl,
+} from "@/features/operations/config/categories";
 
 export type ExpensesHeaderProps = {
   date: string;
   total: number;
+  items: Operation[];
+  isOpen?: boolean;
 };
 
-export default function ExpensesHeader({ date, total }: ExpensesHeaderProps) {
+const SHOW_CATEGORIES = 3;
+
+export default function ExpensesHeader({
+  date,
+  total,
+  items,
+  isOpen = true,
+}: ExpensesHeaderProps) {
+  const allCategoryIds = [...new Set(items.map((item) => item.categoryId))];
+  const visibleCategoryIds = allCategoryIds.slice(0, SHOW_CATEGORIES);
+  const hiddenCount = allCategoryIds.length - SHOW_CATEGORIES;
+
   return (
     <div className={styles.container}>
       <div className={styles.title}>
         <div>
-          <img src={image} />
+          <img
+            src={image}
+            style={{
+              transform: isOpen ? undefined : "rotate(-90deg)",
+              transition: "transform 300ms",
+            }}
+          />
         </div>
         <h2>{date}</h2>
         <div className={styles.categories}>
-          <CategoryBadge
-            className={styles.category}
-            style={{ zIndex: 3 }}
-            color="#ff3399"
-          />
-          <CategoryBadge
-            className={styles.category}
-            style={{ zIndex: 2 }}
-            color="#00cccc"
-          />
-          <CategoryBadge
-            className={styles.category}
-            style={{ zIndex: 1 }}
-            color="#d1d1d1"
-          />
+          <div className={styles.categories}>
+            {visibleCategoryIds.map((categoryId) => (
+              <CategoryBadge
+                key={categoryId}
+                className={styles.category}
+                color={getCategory(categoryId).color}
+                image={getCategoryIconUrl(categoryId)}
+              />
+            ))}
+            {hiddenCount > 0 && <span>+{hiddenCount}</span>}
+          </div>
         </div>
       </div>
       <a>- {formatCurrency(total)}</a>

@@ -3,6 +3,11 @@ import styles from "./ExpensesBody.module.scss";
 import { formatCurrency } from "../../lib/format-currency";
 import { CategoryBadge } from "../../../entities/category";
 import { Operation } from "@/shared/api/endpoints/getOperations";
+import {
+  CATEGORIES_BY_NAME,
+  getCategoryIconUrl,
+} from "@/features/operations/config/categories";
+import Wallet from "@shared/ui/logo/wallet.svg";
 
 export type ExpensesBodyProps = {
   amount: string;
@@ -23,15 +28,34 @@ export default function ExpensesBody({
   importId,
   createdAt,
 }: Operation) {
+  type CategoryKey = keyof typeof CATEGORIES_BY_NAME;
+
+  const DEFAULT_CATEGORY = { name: "Неизвестно", color: "#484848" } as const;
+
+  const categoryData =
+    categoryId in CATEGORIES_BY_NAME
+      ? CATEGORIES_BY_NAME[categoryId as CategoryKey]
+      : DEFAULT_CATEGORY;
+
   return (
     <div className={styles.container}>
       <div className={styles.info}>
-        <div className={styles.logo}>
-          <img src="https://krasnoeibeloe.servicecdn.ru/upload/resize_cache/iblock/14c/hxyzlkso2vi7qz709wvyrogckwpmhhth/1200_800_1/Red_icon.jpg" />
+        <div
+          className={styles.logo}
+          style={{
+            background: `linear-gradient(to right, ${categoryData.color}, ${categoryData.color}80)`,
+            outline: `2px solid ${categoryData.color}`,
+          }}
+        >
+          <img src={getCategoryIconUrl(categoryId)} />
         </div>
         <div className={styles.content}>
           <span>{merchant}</span>
-          <CategoryBadge categoryId={categoryId} title={mcc} color="#33ff00" />
+          <CategoryBadge
+            title={categoryData.name}
+            color={categoryData.color}
+            image={getCategoryIconUrl(categoryId)}
+          />
         </div>
       </div>
 

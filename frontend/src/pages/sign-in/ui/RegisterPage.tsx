@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import Container from "../../../shared/ui/Container";
+import { Loader } from "@/shared/ui/Loader/Loader";
+import { translateError } from "@/shared/config/errors";
 import styles from "./LoginPage.module.scss";
 import Field from "../../../shared/ui/Field";
 import Button from "../../../shared/ui/Button";
@@ -33,8 +35,7 @@ export function RegisterPage() {
       <form className={styles.container} onSubmit={handleSubmit}>
         {isPending && (
           <div className={styles.loading}>
-            {/* Обновить на крутящуюся штучку */}
-            <span>Происходит регестрация...</span>
+            <Loader />
           </div>
         )}
 
@@ -62,7 +63,7 @@ export function RegisterPage() {
           <div className={styles.error}>
             <span>Произошла ошибка</span>
             <br />
-            <span>{error.message}</span>
+            <span>{translateError(error)}</span>
           </div>
         )}
 

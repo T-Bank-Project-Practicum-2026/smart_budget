@@ -1,4 +1,3 @@
-// src/shared/api/endpoints/createGoal.ts
 import { POST } from "../client";
 
 export type GoalDto = {

@@ -1,11 +1,8 @@
 import { Operation } from "../api/endpoints/getOperations";
 
 export type DayGroup = {
-  /** "2026-10-30" — для ключа и сортировки */
   dateKey: string;
-  /** "30 октября" — для заголовка */
   title: string;
-  /** Сумма за день в рублях (положительное число) */
   total: number;
   items: Operation[];
 };
@@ -50,10 +47,8 @@ export function groupOperationsByDay(items: Operation[]): DayGroup[] {
 
   const groups = Array.from(map.values());
 
-  // Новые дни сверху
   groups.sort((a, b) => b.dateKey.localeCompare(a.dateKey));
 
-  // Внутри дня — новые операции сверху
   for (const g of groups) {
     g.items.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
   }
@@ -61,7 +56,6 @@ export function groupOperationsByDay(items: Operation[]): DayGroup[] {
   return groups;
 }
 
-/** "2026-10-30T19:44:19Z" -> "19:44" */
 export function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString("ru-RU", {
     hour: "2-digit",
