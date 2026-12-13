@@ -19,18 +19,22 @@ function App() {
     <>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <Header />
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/goals" element={<GoalsPage />} />
-            <Route element={<RequireAuth />}>
-              <Route path="/budget" element={<BudgetPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-            </Route>
-          </Routes>
-          <Footer />
+          <div className="app">
+            <Header />
+            <main className="app-main">
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route element={<RequireAuth />}>
+                  <Route path="/goals" element={<GoalsPage />} />
+                  <Route path="/budget" element={<BudgetPage />} />
+                  <Route path="/profile" element={<ProfilePage />} />
+                </Route>
+              </Routes>
+            </main>
+            <Footer />
+          </div>
         </BrowserRouter>
       </QueryClientProvider>
     </>

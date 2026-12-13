@@ -13,7 +13,6 @@ export type ProgressGoalModalProps = {
   goalName?: string;
 };
 
-// "1 234,56" -> "123456" (копейки)
 const parseAmountToKopecks = (formatted: string): string => {
   const normalized = formatted.replace(/\s/g, "").replace(",", ".");
   const rubles = Number(normalized || "0");
@@ -21,7 +20,6 @@ const parseAmountToKopecks = (formatted: string): string => {
   return String(Math.round(rubles * 100));
 };
 
-// только цифры + одна запятая + максимум 2 знака после неё
 const sanitizeAmount = (value: string): string => {
   let v = value.replace(/[^\d,]/g, "");
   const commaIdx = v.indexOf(",");

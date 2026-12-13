@@ -1,5 +1,4 @@
 import styles from "./ProfilePage.module.scss";
-import UserIcon from "../../../shared/ui/logo/user-round.svg";
 import { useMe } from "../../../features/auth/api/useMe";
 import { useImports } from "../../../features/imports/api/useImports";
 import { formatDate } from "../../../shared/lib/format-date";
@@ -24,7 +23,6 @@ export function ProfilePage() {
       {me.data && (
         <section>
           <div className={styles.container}>
-            <img className={styles.avatar} src={UserIcon} alt="" />
             <div className={styles.info_container}>
               <div className={styles.row}>
                 <span>Почта</span>

@@ -1,4 +1,5 @@
 import Operation from "@/entities/operation/ui/OperationsGroup";
+import { OperationsSkeleton } from "@/entities/operation/ui/OperationsSkeleton";
 import styles from "./OperationsList.module.scss";
 import { useOperations } from "@/entities/operation/api/useOperations";
 import {
@@ -7,24 +8,26 @@ import {
 } from "@/shared/lib/group-operations";
 import OperationsGroup from "@/entities/operation/ui/OperationsGroup";
 
-export function OperationsList() {
+export function OperationsList({ month }: { month: string }) {
   const operations = useOperations();
 
   if (operations.isPending) {
-    return <div>Загрузка операций...</div>;
+    return <OperationsSkeleton />;
   }
 
   if (operations.isError) {
     return <div>Не удалось загрузить операции</div>;
   }
 
-  if (!operations.data || operations.data.length === 0) {
-    return <div>Операций пока нет</div>;
+  const monthOperations = (operations.data ?? []).filter(
+    (o) => o.month === month,
+  );
+
+  if (monthOperations.length === 0) {
+    return <div>Операций за этот месяц нет</div>;
   }
 
-  const groups = groupOperationsByDay(operations.data);
-
-  console.log(groups);
+  const groups = groupOperationsByDay(monthOperations);
 
   return (
     <div className={styles.list}>

@@ -1,0 +1,31 @@
+.card,
+.row {
+  border-radius: var(--radius-card);
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(
+    90deg,
+    var(--skeleton-base) 0%,
+    var(--skeleton-highlight) 50%,
+    var(--skeleton-base) 100%
+  );
+  background-size: var(--skeleton-bg-size);
+  animation: skeleton-shimmer var(--skeleton-duration) var(--skeleton-easing)
+    infinite;
+}
+
+.card {
+  height: 560px;
+}
+
+.row {
+  height: 88px;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

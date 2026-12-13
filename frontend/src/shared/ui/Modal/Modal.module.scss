@@ -9,7 +9,7 @@
 }
 
 .content {
-  background: #fff;
+  background: var(--color-white);
   border-radius: 8px;
   padding: 24px;
   min-width: 400px;
@@ -42,5 +42,34 @@
       height: 100%;
       object-fit: contain;
     }
+  }
+}
+
+.overlay {
+  animation: modal-fade var(--modal-duration) ease both;
+
+  & .content {
+    animation: modal-pop var(--modal-duration) ease both;
+  }
+
+  &.closing {
+    animation: modal-fade var(--modal-duration) ease reverse both;
+
+    & .content {
+      animation: modal-pop var(--modal-duration) ease reverse both;
+    }
+  }
+}
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
   }
 }

@@ -16,6 +16,10 @@
   --color-gray-12: #f6f7f8;
 
   --color-test-1: #a80000;
+  --color-danger: #d92d20;
+  --radius-card: 20px;
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.08);
+  --modal-duration: 300ms;
 
   --border: 1px solid var(--color-gray-2);
   --border-radius: 8px;

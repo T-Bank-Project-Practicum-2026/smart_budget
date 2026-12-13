@@ -9,3 +9,22 @@
   flex-direction: column;
   gap: 12px;
 }
+
+.toggle {
+  cursor: pointer;
+}
+
+.collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--modal-duration) ease;
+
+  &[data-open="false"] {
+    grid-template-rows: 0fr;
+  }
+
+  & > .content {
+    min-height: 0;
+    overflow: hidden;
+  }
+}

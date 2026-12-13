@@ -5,50 +5,41 @@ import {
   CategoryBadgeSkeleton,
 } from "../../../entities/category";
 import { AddCategoryBadge } from "../../../features/addCategory/ui/AddCategoryBadge";
+import { useExpenses } from "@/widgets/radial-chart/api/useExpenses";
+import {
+  CATEGORIES_BY_NAME,
+  getCategory,
+  getCategoryIconUrl,
+} from "@/features/operations/config/categories";
 
-export function CategoryBadgeWrapper() {
-  //   const { categories, isLoading, error } = useCategories();
+export type CategoryBadgeWrapperProps = {
+  month: string;
+};
 
-  //   if (isLoading)
-  //     return (
-  //       <div className={styles.container}>
-  //         {[0, 1, 2, 3, 4].map((c) => (
-  //           <CategoryBadgeSkeleton key={c} />
-  //         ))}
-  //         <AddCategoryBadge />
-  //       </div>
-  //     );
-  //   if (error)
-  //     return (
-  //       <div className={styles.container}>
-  //         {[0, 1, 2, 3, 4].map((c) => (
-  //           <CategoryBadgeSkeleton />
-  //         ))}
-  //         <AddCategoryBadge />
-  //       </div>
-  //     );
+export function CategoryBadgeWrapper({ month }: CategoryBadgeWrapperProps) {
+  const expensesByCategory = useExpenses(month);
 
-  //   return (
-  //     <div className={styles.container}>
-  //       {categories &&
-  //         categories.map((c) => (
-  //           <CategoryBadge
-  //             key={c.id}
-  //             title={c.title}
-  //             color={c.color}
-  //             value={c.value}
-  //           />
-  //         ))}
-  //       <AddCategoryBadge />
-  //     </div>
-  //   );
+  if (expensesByCategory.isPending) {
+    return (
+      <div className={styles.container}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <CategoryBadgeSkeleton key={i} />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.container}>
-      {[0, 1, 2, 3, 4].map((c) => (
-        <CategoryBadgeSkeleton />
+      {expensesByCategory.data?.items.map((item) => (
+        <CategoryBadge
+          key={item.categoryId}
+          color={getCategory(item.categoryId).color}
+          title={getCategory(item.categoryId).name}
+          value={Number(item.amount) / 100}
+          image={getCategoryIconUrl(item.categoryId)}
+        />
       ))}
-      <AddCategoryBadge />
     </div>
   );
 }

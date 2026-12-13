@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Portal } from "../Portal/Portal";
 import styles from "./Modal.module.scss";
 
@@ -11,7 +11,24 @@ interface ModalProps {
   title?: string;
 }
 
-export const Modal = ({ isOpen, onClose, children, title }: ModalProps) => {
+export const Modal = ({
+  isOpen,
+  onClose: onCloseProp,
+  children,
+  title,
+}: ModalProps) => {
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) setClosing(false);
+  }, [isOpen]);
+
+  const onClose = () => {
+    if (closing) return;
+    setClosing(true);
+    setTimeout(onCloseProp, 300);
+  };
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -27,13 +44,16 @@ export const Modal = ({ isOpen, onClose, children, title }: ModalProps) => {
       document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, closing]);
 
   if (!isOpen) return null;
 
   return (
     <Portal>
-      <div className={styles.overlay} onClick={onClose}>
+      <div
+        className={`${styles.overlay} ${closing ? styles.closing : ""}`}
+        onClick={onClose}
+      >
         <div
           className={styles.content}
           onClick={(e) => e.stopPropagation()}

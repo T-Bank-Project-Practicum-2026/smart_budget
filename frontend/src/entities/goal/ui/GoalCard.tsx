@@ -43,7 +43,9 @@ export function GoalCard({
         <img src={image} />
       </div>
       <div className={styles.title}>
-        <h3>{title}</h3>
+        <div className={styles.title_text}>
+          <h3>{title}</h3>
+        </div>
         <CategoryBadge
           image={Percent}
           color="#FF0000"
