@@ -61,3 +61,28 @@
     width: 24px;
   }
 }
+
+.categoryButton {
+  width: fit-content;
+  border-radius: 20px;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px) scale(1.03);
+    filter: brightness(1.08);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-black, #000);
+    outline-offset: 2px;
+  }
+}

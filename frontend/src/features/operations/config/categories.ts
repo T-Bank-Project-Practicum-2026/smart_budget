@@ -51,9 +51,12 @@ export const DEFAULT_CATEGORY = {
   color: "#484848",
 } as const;
 
-export const getCategoryIconUrl = (id: string) => {
+export const getCategoryIconUrl = (id?: string | null) => {
+  if (!id || !(id in CATEGORIES_BY_NAME)) {
+    return `${BASE_ICONS_URL}/uncategorized.svg`;
+  }
   return `${BASE_ICONS_URL}/${id}.svg`;
 };
 
-export const getCategory = (id: string) =>
-  CATEGORIES_BY_NAME[id as keyof typeof CATEGORIES_BY_NAME] ?? DEFAULT_CATEGORY;
+export const getCategory = (id?: string | null) =>
+  id && id in CATEGORIES_BY_NAME ? CATEGORIES_BY_NAME[id] : DEFAULT_CATEGORY;

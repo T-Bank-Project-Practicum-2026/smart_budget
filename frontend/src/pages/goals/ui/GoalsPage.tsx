@@ -11,6 +11,7 @@ import GridIcon from "@shared/ui/logo/layout-grid.svg";
 import { Goal } from "@/shared/api/endpoints/getGoals";
 import { useGoals } from "@/entities/goal/api/useGoals";
 import { ProgressGoalModal } from "@/features/progress-goal/ui/ProgressGoalModal";
+import { DeleteGoalModal } from "@/features/delete-goal/ui/DeleteGoalModal";
 
 type View = "card" | "row";
 
@@ -61,6 +62,7 @@ export function GoalsPage() {
   const [isOpenModal, setIsOpenModal] = useState<boolean>(false);
   const goals = useGoals();
   const [progressGoal, setProgressGoal] = useState<Goal | null>(null);
+  const [deleteGoalTarget, setDeleteGoalTarget] = useState<Goal | null>(null);
   const [view, setView] = useState<View>("row");
 
   const goalsClass =
@@ -86,6 +88,7 @@ export function GoalsPage() {
           : 0,
       ),
       onProgress: (id: string) => setProgressGoal(goal),
+      onDelete: (id: string) => setDeleteGoalTarget(goal),
     };
 
     return view === "card" ? <GoalCard {...props} /> : <GoalRow {...props} />;
@@ -146,6 +149,15 @@ export function GoalsPage() {
           onClose={() => setProgressGoal(null)}
           goalId={progressGoal.id}
           goalName={progressGoal.name}
+        />
+      )}
+
+      {deleteGoalTarget && (
+        <DeleteGoalModal
+          isOpen={!!deleteGoalTarget}
+          onClose={() => setDeleteGoalTarget(null)}
+          goalId={deleteGoalTarget.id}
+          goalName={deleteGoalTarget.name}
         />
       )}
     </div>

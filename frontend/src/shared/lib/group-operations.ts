@@ -22,7 +22,7 @@ const MONTHS = [
   "декабря",
 ];
 
-const toRub = (kopecks: string): number => Math.abs(Number(kopecks)) / 100;
+const toRub = (kopecks: string): number => Number(kopecks) / 100;
 
 const dateKeyOf = (iso: string): string => iso.slice(0, 10);
 
