@@ -28,8 +28,12 @@ export default function ProfileActionButtons() {
       <Button onClick={() => setOpenModal("upload")} image={DownloadIcon}>
         Загрузить выписку
       </Button>
-      <Button image={PlusIcon}>Добавить транзакцию</Button>
-      <Button image={LogoutIcon} onClick={logoutOnClick} isDisabled={isPending}>
+      <Button
+        style={styles.logout}
+        image={LogoutIcon}
+        onClick={logoutOnClick}
+        isDisabled={isPending}
+      >
         Выйти
       </Button>
 

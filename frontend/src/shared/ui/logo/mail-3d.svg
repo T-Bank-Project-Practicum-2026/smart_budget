@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="256" height="256" viewBox="0 0 32 32">
+  <title>Mail icon with left-to-right yellow gradient (darker on the right)</title>
+  <defs>
+    <g id="mail-outline"
+       fill="none"
+       stroke="#000"
+       stroke-width="2"
+       stroke-linecap="round"
+       stroke-linejoin="round">
+      <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/>
+      <rect x="2" y="4" width="20" height="16" rx="2"/>
+    </g>
+    <clipPath id="front-clip">
+      <rect x="2" y="4" width="20" height="16" rx="2"/>
+    </clipPath>
+    <linearGradient id="front-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFF501"/>
+      <stop offset="55%" stop-color="#FBD506"/>
+      <stop offset="100%" stop-color="#B89A04"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(2.2 4.0) matrix(0.98 -0.035 -0.10 0.98 1 1)">
+    <!-- Shallow black extrusion -->
+    <g fill="none" stroke="#000" stroke-width="2"
+       stroke-linecap="round" stroke-linejoin="round">
+      <use xlink:href="#mail-outline" transform="translate(0.25 0.25)"/>
+      <use xlink:href="#mail-outline" transform="translate(0.5 0.5)"/>
+    </g>
+
+    <!-- Gradient front face: lighter left, darker right -->
+    <rect x="2" y="4" width="20" height="16" rx="2"
+          fill="url(#front-gradient)" stroke="none"/>
+    <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"
+          fill="none" stroke="#000" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="2" y="4" width="20" height="16" rx="2"
+          fill="none" stroke="#000" stroke-width="2"/>
+  </g>
+</svg>

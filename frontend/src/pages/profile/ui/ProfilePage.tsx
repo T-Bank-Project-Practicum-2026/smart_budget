@@ -6,6 +6,8 @@ import BankStatement from "../../../entities/bank-statement/ui/BankStatement";
 import BankStatementSkeleton from "../../../entities/bank-statement/ui/BankStatementSkeleton";
 import ProfileActionButtons from "../../../widgets/profile-action-buttons/ui/ProfileActionButtons";
 
+import Mail3DIcon from "@shared/ui/logo/mail-3d.svg";
+
 export function ProfilePage() {
   const me = useMe();
   const imports = useImports();
@@ -30,7 +32,7 @@ export function ProfilePage() {
               </div>
               <div className={styles.row}>
                 <span>ID</span>
-                <span>{me.data.id}</span>
+                <span className={styles.id}>#{me.data.id}</span>
               </div>
               <div className={styles.row}>
                 <span>Дата регистрации</span>
