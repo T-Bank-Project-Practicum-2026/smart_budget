@@ -10,7 +10,7 @@
   gap: 12px;
 }
 
-section {
+.landing_section {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -65,9 +65,10 @@ section {
   }
 }
 
-.categories_layout {
+/* ── Обёртка с градиентами (снаружи от анимации) ── */
+.categories_wrapper {
   position: relative;
-  display: flex;
+  width: 100%;
   overflow: hidden;
 
   &::before,
@@ -77,7 +78,7 @@ section {
     top: 0;
     bottom: 0;
     width: 60px;
-    z-index: 2;
+    z-index: 10;
     pointer-events: none;
   }
 
@@ -90,14 +91,25 @@ section {
     right: 0;
     background: linear-gradient(to left, white, transparent);
   }
+}
+
+/* ── Сам контейнер с бегущей лентой ── */
+.categories_layout {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+
+  .marquee {
+    display: flex;
+    gap: 4px;
+    width: max-content;
+    animation: marquee 20s linear infinite;
+  }
 
   .track {
     display: flex;
     gap: 4px;
     flex-shrink: 0;
-    min-width: 100%;
-    animation: marquee 20s linear infinite;
-    will-change: transform;
   }
 }
 

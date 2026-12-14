@@ -16,12 +16,12 @@ export function Footer() {
         </div>
       </div>
       <div className={styles.container}>
-        <section>
+        <section className={styles.footer_section}>
           <span>Авторизация</span>
           <Link to="/login">Вход</Link>
           <Link to="/register">Регистрация</Link>
         </section>
-        <section>
+        <section className={styles.footer_section}>
           <span>Страницы</span>
           <Link to="/">Лендинг</Link>
           <Link to="/budget">Бюджет</Link>

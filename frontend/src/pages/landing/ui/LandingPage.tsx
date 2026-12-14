@@ -31,28 +31,32 @@ export function LandingPage() {
         <img src={LandingImage} />
       </div>
 
-      <section>
+      <section className={styles.landing_section}>
         <h2>Доступные категории</h2>
-        <div className={styles.categories_layout}>
-          <div className={styles.track}>
-            {CATEGORIES.map((category) => (
-              <CategoryBadge
-                key={category.id}
-                title={category.name}
-                color={category.color}
-                image={getCategoryIconUrl(category.id)}
-              />
-            ))}
-          </div>
-          <div className={styles.track} aria-hidden="true">
-            {CATEGORIES.map((category) => (
-              <CategoryBadge
-                key={category.id}
-                title={category.name}
-                color={category.color}
-                image={getCategoryIconUrl(category.id)}
-              />
-            ))}
+        <div className={styles.categories_wrapper}>
+          <div className={styles.categories_layout}>
+            <div className={styles.marquee}>
+              <div className={styles.track}>
+                {CATEGORIES.map((category) => (
+                  <CategoryBadge
+                    key={category.id}
+                    title={category.name}
+                    color={category.color}
+                    image={getCategoryIconUrl(category.id)}
+                  />
+                ))}
+              </div>
+              <div className={styles.track} aria-hidden="true">
+                {CATEGORIES.map((category) => (
+                  <CategoryBadge
+                    key={`dup-${category.id}`}
+                    title={category.name}
+                    color={category.color}
+                    image={getCategoryIconUrl(category.id)}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>
