@@ -32,7 +32,7 @@ export function OperationsList({ month }: { month: string }) {
   return (
     <div className={styles.list}>
       {groups.map((group) => (
-        <section key={group.dateKey} className={styles.section}>
+        <section key={group.dateKey} className={styles.operation_list_section}>
           <OperationsGroup
             date={group.title}
             items={group.items}

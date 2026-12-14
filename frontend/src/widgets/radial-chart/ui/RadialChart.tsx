@@ -239,6 +239,8 @@ export function RadialChart({
                           : "transparent",
                       borderRadius: "12px",
                     }}
+                    onMouseEnter={() => setSelectedSegment(segment)}
+                    onMouseLeave={() => setSelectedSegment(null)}
                   >
                     <td className={styles.tdCategory}>
                       <CategoryBadge

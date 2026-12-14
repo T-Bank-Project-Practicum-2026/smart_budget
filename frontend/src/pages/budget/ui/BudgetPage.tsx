@@ -56,7 +56,7 @@ export function BudgetPage() {
         <RadialChart month={month.date} size={240} thickness={32} />
       </section>
 
-      <section>
+      <section className={styles.section}>
         <ButgetActionButtons month={month.date} />
       </section>
 

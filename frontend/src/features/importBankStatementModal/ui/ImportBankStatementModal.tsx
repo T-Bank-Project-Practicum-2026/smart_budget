@@ -66,7 +66,10 @@ export default function ImportBankStatementModal({
 
         <div className={styles.actions}>
           <Button
-            onClick={() => navigate("/import-history")}
+            onClick={() => {
+              navigate("/profile");
+              onClose();
+            }}
             image={HistoryIcon}
           />
           <Button

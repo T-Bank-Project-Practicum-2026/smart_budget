@@ -3,6 +3,11 @@ import Button from "../../../shared/ui/Button";
 import HeaderButton from "../../../shared/ui/HeaderButton";
 import styles from "./LandingPage.module.scss";
 import LandingImage from "@shared/ui/logo/landing_image.png";
+import {
+  CATEGORIES,
+  getCategoryIconUrl,
+} from "@/features/operations/config/categories";
+import { CategoryBadge } from "@/entities/category";
 
 export function LandingPage() {
   const navigate = useNavigate();
@@ -25,6 +30,36 @@ export function LandingPage() {
         </div>
         <img src={LandingImage} />
       </div>
+
+      <section className={styles.landing_section}>
+        <h2>Доступные категории</h2>
+        <div className={styles.categories_wrapper}>
+          <div className={styles.categories_layout}>
+            <div className={styles.marquee}>
+              <div className={styles.track}>
+                {CATEGORIES.map((category) => (
+                  <CategoryBadge
+                    key={category.id}
+                    title={category.name}
+                    color={category.color}
+                    image={getCategoryIconUrl(category.id)}
+                  />
+                ))}
+              </div>
+              <div className={styles.track} aria-hidden="true">
+                {CATEGORIES.map((category) => (
+                  <CategoryBadge
+                    key={`dup-${category.id}`}
+                    title={category.name}
+                    color={category.color}
+                    image={getCategoryIconUrl(category.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

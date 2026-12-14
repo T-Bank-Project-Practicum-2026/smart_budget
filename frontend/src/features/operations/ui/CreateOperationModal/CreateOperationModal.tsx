@@ -14,6 +14,7 @@ import { CATEGORIES, type Category } from "../../config/categories";
 import { useCreateOperation } from "../../api/useCreateOperation";
 import { uuid } from "@/shared/lib/uuid";
 import styles from "./CreateOperationModal.module.scss";
+import DateSelector from "@/shared/ui/date-selector/DateSelector";
 
 interface CreateOperationModalProps {
   isOpen: boolean;
@@ -201,11 +202,7 @@ export default function CreateOperationModal({
         {/* Дата */}
         <label className={styles.field}>
           <span className={styles.label}>Дата операции</span>
-          <Input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          <DateSelector value={date} onChange={setDate} />
         </label>
 
         {error && (

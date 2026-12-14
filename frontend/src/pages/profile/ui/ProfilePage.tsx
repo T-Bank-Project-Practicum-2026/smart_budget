@@ -18,7 +18,7 @@ export function ProfilePage() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.section}>
+      <section className={styles.profile_section}>
         <h1>Профиль</h1>
       </section>
 
@@ -27,7 +27,7 @@ export function ProfilePage() {
         <span>Ошибка при загрузке профиля: {me.error.message}</span>
       )}
       {me.data && (
-        <section>
+        <section className={styles.profile_section}>
           <div className={styles.container}>
             <div className={styles.info_container}>
               <div className={styles.row}>
@@ -65,7 +65,7 @@ export function ProfilePage() {
 
       <ProfileActionButtons />
 
-      <section className={styles.section}>
+      <section className={styles.profile_section}>
         <h2>Загруженные выписки</h2>
       </section>
 
@@ -76,8 +76,6 @@ export function ProfilePage() {
       {imports.data?.map((i) => (
         <BankStatement key={i.id} data={i} />
       ))}
-
-      <section className={styles.section}></section>
     </div>
   );
 }

@@ -5,6 +5,9 @@ import styles from "./CreateGoalModal.module.scss";
 import Button from "@/shared/ui/Button";
 import SaveIcon from "../../../shared/ui/logo/save.svg";
 import { useCreateGoal } from "../api/useCreateGoal";
+import Input from "@/shared/ui/input/Input";
+import InputWithCurrency from "@/shared/ui/input_with_currency/InputWithCurrency";
+import DateSelector from "@/shared/ui/date-selector/DateSelector";
 
 export type CreateGoalModalProps = {
   isOpen: boolean;
@@ -60,8 +63,8 @@ export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
     <Modal isOpen={isOpen} onClose={onClose} title="Создать цель">
       <form className={styles.content} onSubmit={handleSubmit}>
         <div className={styles.row}>
-          <span>Название</span>
-          <input
+          <span>Название цели</span>
+          <Input
             placeholder="Название"
             type="text"
             onChange={(e) => setTitle(e.target.value)}
@@ -71,26 +74,16 @@ export function CreateGoalModal({ isOpen, onClose }: CreateGoalModalProps) {
 
         <div className={styles.row}>
           <span>Необходимо накопить</span>
-          <div>
-            <input
-              placeholder="Сумма"
-              type="text"
-              inputMode="numeric"
-              onChange={handleChangeAmount(setTarget)}
-              value={target}
-            />
-            <span>₽</span>
-          </div>
+          <InputWithCurrency
+            placeholder="Сумма"
+            onChange={handleChangeAmount(setTarget)}
+            value={target}
+          />
         </div>
 
         <div className={styles.row}>
           <span>Срок</span>
-          <input
-            placeholder="Срок"
-            type="date"
-            onChange={(e) => setDeadline(e.target.value)}
-            value={deadline}
-          />
+          <DateSelector value={deadline} onChange={setDeadline} />
         </div>
 
         {error && <p className={styles.error}>Не удалось создать цель</p>}

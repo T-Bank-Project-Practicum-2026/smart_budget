@@ -14,9 +14,9 @@ export function useTbankImport() {
       await importTbank(file, account.id);
       return account.id;
     },
-    onSuccess: (accountId) =>
-      queryClient.invalidateQueries({
-        queryKey: [QueryKeys.imports, accountId],
-      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [QueryKeys.operations] });
+      queryClient.invalidateQueries({ queryKey: [QueryKeys.expenses] });
+    },
   });
 }
