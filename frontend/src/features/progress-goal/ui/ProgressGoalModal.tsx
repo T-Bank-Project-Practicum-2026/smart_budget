@@ -5,6 +5,7 @@ import Button from "@/shared/ui/Button";
 import SaveIcon from "../../../shared/ui/logo/save.svg";
 import { useProgressGoal } from "../api/useProgressGoal";
 import { uuid } from "@/shared/lib/uuid";
+import InputWithCurrency from "@/shared/ui/input_with_currency/InputWithCurrency";
 
 export type ProgressGoalModalProps = {
   isOpen: boolean;
@@ -78,15 +79,11 @@ export function ProgressGoalModal({
         <div className={styles.row}>
           <span>Сумма пополнения</span>
           <div>
-            <input
+            <InputWithCurrency
               placeholder="0,00"
-              type="text"
-              inputMode="decimal"
               onChange={handleChangeAmount}
               value={amount}
-              autoFocus
             />
-            <span>₽</span>
           </div>
         </div>
 

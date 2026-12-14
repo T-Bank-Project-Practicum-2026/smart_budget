@@ -14,6 +14,7 @@ section {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  overflow: hidden;
 }
 
 .title {
@@ -61,5 +62,50 @@ section {
     & img {
       display: none;
     }
+  }
+}
+
+.categories_layout {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 60px;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  &::before {
+    left: 0;
+    background: linear-gradient(to right, white, transparent);
+  }
+
+  &::after {
+    right: 0;
+    background: linear-gradient(to left, white, transparent);
+  }
+
+  .track {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+    min-width: 100%;
+    animation: marquee 20s linear infinite;
+    will-change: transform;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
   }
 }

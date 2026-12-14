@@ -104,7 +104,7 @@ export function GoalCard({
       {isExample === false && (
         <div className={styles.buttons}>
           <Button image={BanknoteArrowDown} onClick={() => onProgress?.(id)} />
-          <Button image={Edit} />
+          {/* <Button image={Edit} /> */}
           <Button image={Trash} onClick={() => onDelete?.(id)} />
         </div>
       )}

@@ -52,19 +52,18 @@
   justify-content: center;
   width: 100%;
 
-  & input {
+  & > input {
     width: 100%;
   }
 
-  & div {
+  & > div {
     width: 100%;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: aqua;
 
-    & span {
+    & > span {
       position: absolute;
       top: 50%;
       right: 10px;
