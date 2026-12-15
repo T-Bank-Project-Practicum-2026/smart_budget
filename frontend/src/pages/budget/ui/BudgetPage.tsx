@@ -1,12 +1,11 @@
 import { RadialChart } from "../../../widgets/radial-chart/ui/RadialChart";
-import Container from "../../../shared/ui/Container";
-import { CategoryBadgeWrapper } from "../../../widgets/CategoryBadgeWrapper";
-import ExpensesWrapper from "../../../shared/ui/ExpensesWrapper/ExpensesWrapper";
+import {
+  CategoryBadgeWrapper,
+  CategoryFlowType,
+} from "../../../widgets/CategoryBadgeWrapper/ui/CategoryBadgeWrapper";
 import styles from "./ButgetPage.module.scss";
-import { RadialChartSkeleton } from "../../../widgets/radial-chart/ui/RadialChartSkeleton";
 import ButgetActionButtons from "../../../widgets/budget-action-buttons/ui/ButgetActionButtons";
-import { useExpenses } from "@/widgets/radial-chart/api/useExpenses";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MonthPicker } from "@/shared/ui/MonthPicker/MonthPicker";
 import { OperationsList } from "@/widgets/operations/ui/OperationsList";
 
@@ -39,19 +38,34 @@ export const MONTH_NAMES = [
 
 export function BudgetPage() {
   const [month, setMonth] = useState<DateObject>(() => getYearMonth());
+  const [flowType, setFlowType] = useState<CategoryFlowType>("expense");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+
+  const handleMonthChange = (v: string) => {
+    const [y, m] = v.split("-").map(Number);
+    setMonth(getYearMonth(new Date(y, m - 1, 1)));
+    setSelectedCategories([]);
+  };
+
+  const handleFlowTypeChange = (next: CategoryFlowType) => {
+    setFlowType(next);
+    setSelectedCategories([]);
+  };
+
+  const handleToggleCategory = (categoryId: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(categoryId)
+        ? prev.filter((id) => id !== categoryId)
+        : [...prev, categoryId],
+    );
+  };
 
   return (
     <div className={styles.page}>
       <section className={styles.section}>
         <h1 className={styles.title}>
           Бюджет на {MONTH_NAMES[month.month - 1].default}
-          <MonthPicker
-            value={month.date}
-            onChange={(v) => {
-              const [y, m] = v.split("-").map(Number);
-              setMonth(getYearMonth(new Date(y, m - 1, 1)));
-            }}
-          />
+          <MonthPicker value={month.date} onChange={handleMonthChange} />
         </h1>
         <RadialChart month={month.date} size={240} thickness={32} />
       </section>
@@ -61,14 +75,44 @@ export function BudgetPage() {
       </section>
 
       <section className={styles.section}>
-        <h2>
-          Расходы по категориям в {MONTH_NAMES[month.month - 1].declension}
-        </h2>
-        <CategoryBadgeWrapper month={month.date} />
+        <div className={styles.categoriesHeader}>
+          <h2 className={styles.categoriesTitle}>
+            {flowType === "expense"
+              ? "Расходы по категориям"
+              : "Доходы по категориям"}{" "}
+            в {MONTH_NAMES[month.month - 1].declension}
+          </h2>
+          <div className={styles.flowToggle}>
+            <button
+              type="button"
+              className={`${styles.flowBtn} ${flowType === "expense" ? styles.flowBtnActive : ""}`}
+              onClick={() => handleFlowTypeChange("expense")}
+            >
+              Расходы
+            </button>
+            <button
+              type="button"
+              className={`${styles.flowBtn} ${flowType === "income" ? styles.flowBtnActive : ""}`}
+              onClick={() => handleFlowTypeChange("income")}
+            >
+              Доходы
+            </button>
+          </div>
+        </div>
+        <CategoryBadgeWrapper
+          month={month.date}
+          flowType={flowType}
+          selectedCategories={selectedCategories}
+          onToggleCategory={handleToggleCategory}
+        />
       </section>
 
       <section className={styles.section}>
-        <OperationsList month={month.date} />
+        <OperationsList
+          month={month.date}
+          selectedCategories={selectedCategories}
+          onClearCategories={() => setSelectedCategories([])}
+        />
       </section>
     </div>
   );

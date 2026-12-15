@@ -1,5 +1,36 @@
 .container {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
+}
+
+.pillButton {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.pillSelected {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.pillDimmed {
+  opacity: 0.45;
+}
+
+.empty {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
 }
