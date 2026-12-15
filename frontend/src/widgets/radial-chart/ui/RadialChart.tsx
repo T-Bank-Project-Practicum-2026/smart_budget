@@ -73,6 +73,12 @@ export function RadialChart({
     budget.data;
   const isIncomeMode = order === "income_desc" || order === "income_asc";
 
+  const isPlanOrBalanceSort =
+    order === "plan_asc" ||
+    order === "plan_desc" ||
+    order === "balance_asc" ||
+    order === "balance_desc";
+
   const items = [...(budget.data.items ?? [])].sort((a, b) => {
     let aVal: number;
     let bVal: number;
@@ -148,6 +154,7 @@ export function RadialChart({
       value,
       income,
       plan: item.limitKopecks,
+      hasPlan: item.limitKopecks !== "" && Number(item.limitKopecks) > 0,
       remaining: item.remainingKopecks,
       color: getCategory(item.categoryId).color,
       dash,
@@ -183,7 +190,7 @@ export function RadialChart({
                 return (
                   <circle
                     key={`${month}-${order}-${segment.label}`}
-                    className={styles.segment}
+                    className={`${styles.segment} ${isPlanOrBalanceSort && !segment.hasPlan ? styles.segmentDimmed : ""}`}
                     cx={center}
                     cy={center}
                     r={radius}
@@ -196,7 +203,9 @@ export function RadialChart({
                         selectedSegment &&
                         selectedSegment.label !== segment.label
                           ? 0.5
-                          : 1,
+                          : isPlanOrBalanceSort && !segment.hasPlan
+                            ? 0.25
+                            : 1,
                       stroke: getCategory(segment.label).color,
                       fill: "none",
                       animationDelay: `${visibleIndex * 0.1}s`,
@@ -257,51 +266,55 @@ export function RadialChart({
                 </tr>
               </thead>
               <tbody>
-                {segments.map((segment, index) => (
-                  <tr
-                    key={index}
-                    data-cat={segment.label}
-                    className={
-                      segment.label === selectedSegment?.label
-                        ? styles.selected_row
-                        : styles.row
-                    }
-                    style={{
-                      backgroundColor:
+                {segments
+                  .filter((segment) =>
+                    isPlanOrBalanceSort ? segment.hasPlan : true,
+                  )
+                  .map((segment, index) => (
+                    <tr
+                      key={index}
+                      data-cat={segment.label}
+                      className={
                         segment.label === selectedSegment?.label
-                          ? `${getCategory(segment.label).color}25`
-                          : "transparent",
-                      borderRadius: "12px",
-                    }}
-                    onMouseEnter={() => setSelectedSegment(segment)}
-                    onMouseLeave={() => setSelectedSegment(null)}
-                  >
-                    <td className={styles.tdCategory}>
-                      <CategoryBadge
-                        color={getCategory(segment.label).color}
-                        image={getCategoryIconUrl(segment.label)}
-                      />
-                      <span className={styles.label}>
-                        {getCategory(segment.label).name}
-                      </span>
-                    </td>
-                    <td className={styles.tdValue}>
-                      {formatCurrency(segment.income / 100)}
-                    </td>
-                    <td className={styles.tdValue}>
-                      {formatCurrency(segment.value / 100)}
-                    </td>
-                    <td className={`${styles.tdValue} ${styles.hideSmall}`}>
-                      {money(segment.plan)}
-                    </td>
-                    <td
-                      className={styles.tdValue}
-                      data-over={Number(segment.remaining) < 0}
+                          ? styles.selected_row
+                          : styles.row
+                      }
+                      style={{
+                        backgroundColor:
+                          segment.label === selectedSegment?.label
+                            ? `${getCategory(segment.label).color}25`
+                            : "transparent",
+                        borderRadius: "12px",
+                      }}
+                      onMouseEnter={() => setSelectedSegment(segment)}
+                      onMouseLeave={() => setSelectedSegment(null)}
                     >
-                      {money(segment.remaining)}
-                    </td>
-                  </tr>
-                ))}
+                      <td className={styles.tdCategory}>
+                        <CategoryBadge
+                          color={getCategory(segment.label).color}
+                          image={getCategoryIconUrl(segment.label)}
+                        />
+                        <span className={styles.label}>
+                          {getCategory(segment.label).name}
+                        </span>
+                      </td>
+                      <td className={styles.tdValue}>
+                        {formatCurrency(segment.income / 100)}
+                      </td>
+                      <td className={styles.tdValue}>
+                        {formatCurrency(segment.value / 100)}
+                      </td>
+                      <td className={`${styles.tdValue} ${styles.hideSmall}`}>
+                        {money(segment.plan)}
+                      </td>
+                      <td
+                        className={styles.tdValue}
+                        data-over={Number(segment.remaining) < 0}
+                      >
+                        {money(segment.remaining)}
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

@@ -63,9 +63,9 @@ export function OperationsList({
           new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime()
         );
       case "amount_desc":
-        return Math.abs(Number(b.amount)) - Math.abs(Number(a.amount));
+        return Number(b.amount) - Number(a.amount);
       case "amount_asc":
-        return Math.abs(Number(a.amount)) - Math.abs(Number(b.amount));
+        return Number(a.amount) - Number(b.amount);
       case "date_desc":
       default:
         return (
