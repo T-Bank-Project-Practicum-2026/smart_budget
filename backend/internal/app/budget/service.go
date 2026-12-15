@@ -20,6 +20,7 @@ type Summary struct {
 	Currency      string         `json:"currency"`
 	Plan          *Plan          `json:"plan"`
 	ActualKopecks string         `json:"actualKopecks"`
+	IncomeKopecks string `json:"incomeKopecks"`
 	Items         []CategoryFact `json:"items"`
 	Top           []CategoryFact `json:"top"`
 }
@@ -27,6 +28,7 @@ type Summary struct {
 type CategoryFact struct {
 	CategoryID       *string `json:"categoryId" extensions:"x-nullable"`
 	ActualKopecks    string  `json:"actualKopecks"`
+	IncomeKopecks string `json:"incomeKopecks"`
 	LimitKopecks     *string `json:"limitKopecks" extensions:"x-nullable"`
 	RemainingKopecks *string `json:"remainingKopecks" extensions:"x-nullable"`
 	Unplanned        bool    `json:"unplanned"`
@@ -184,11 +186,29 @@ func readSummary(ctx context.Context, q finance.BudgetReader, userID string, mon
 		return Summary{}, err
 	}
 
-	result := Summary{Month: month.Format(domain.MonthLayout), Currency: domain.CurrencyRUB, Plan: plan, ActualKopecks: "0", Items: []CategoryFact{}, Top: []CategoryFact{}}
+	incomeRows, err := q.GetIncomesByCategory(ctx, userID, month)
+	if err != nil {
+		return Summary{}, err
+	}
+
+	result := Summary{Month: month.Format(domain.MonthLayout), Currency: domain.CurrencyRUB, Plan: plan, ActualKopecks: "0", IncomeKopecks: "0", Items: []CategoryFact{}, Top: []CategoryFact{}}
 	if len(rows) > 0 {
 		result.ActualKopecks = rows[0].Total
 		if _, err := domain.ParseKopecks(result.ActualKopecks); err != nil {
 			return Summary{}, ErrExpenseOverflow
+		}
+	}
+	if len(incomeRows) > 0 {
+		result.IncomeKopecks = incomeRows[0].Total
+	}
+
+	incomeByCat := make(map[string]string)
+	var uncategorizedIncome string
+	for _, inc := range incomeRows {
+		if inc.CategoryID == nil {
+			uncategorizedIncome = inc.Amount
+		} else {
+			incomeByCat[*inc.CategoryID] = inc.Amount
 		}
 	}
 
@@ -210,6 +230,15 @@ func readSummary(ctx context.Context, q finance.BudgetReader, userID string, mon
 		}
 
 		item := categoryFact(category, row.Amount, limit)
+		if category == nil {
+			if uncategorizedIncome != "" {
+				item.IncomeKopecks = uncategorizedIncome
+				uncategorizedIncome = ""
+			}
+		} else if incAmt, ok := incomeByCat[*category]; ok {
+			item.IncomeKopecks = incAmt
+			delete(incomeByCat, *category)
+		}
 
 		result.Items = append(result.Items, item)
 
@@ -221,8 +250,29 @@ func readSummary(ctx context.Context, q finance.BudgetReader, userID string, mon
 	if plan != nil {
 		for _, limit := range plan.Limits {
 			if _, missing := byCategory[limit.CategoryID]; missing {
-				result.Items = append(result.Items, categoryFact(&limit.CategoryID, "0", limit.LimitKopecks))
+				item := categoryFact(&limit.CategoryID, "0", limit.LimitKopecks)
+				if incAmt, ok := incomeByCat[limit.CategoryID]; ok {
+					item.IncomeKopecks = incAmt
+					delete(incomeByCat, limit.CategoryID)
+				}
+				result.Items = append(result.Items, item)
 			}
+		}
+	}
+
+	for _, inc := range incomeRows {
+		if inc.CategoryID == nil {
+			if uncategorizedIncome != "" {
+				item := categoryFact(nil, "0", "")
+				item.IncomeKopecks = uncategorizedIncome
+				result.Items = append(result.Items, item)
+			}
+		} else if incAmt, ok := incomeByCat[*inc.CategoryID]; ok {
+			catID := *inc.CategoryID
+			item := categoryFact(&catID, "0", "")
+			item.IncomeKopecks = incAmt
+			result.Items = append(result.Items, item)
+			delete(incomeByCat, catID)
 		}
 	}
 
@@ -230,7 +280,7 @@ func readSummary(ctx context.Context, q finance.BudgetReader, userID string, mon
 }
 
 func categoryFact(id *string, actual, limit string) CategoryFact {
-	item := CategoryFact{CategoryID: id, ActualKopecks: actual, Unplanned: actual != "0" && (limit == "" || limit == "0")}
+	item := CategoryFact{CategoryID: id, ActualKopecks: actual, IncomeKopecks: "0", Unplanned: actual != "0" && (limit == "" || limit == "0")}
 	if limit != "" {
 		// Общий расход проверен на переполнение, поэтому отдельная группа тоже помещается в int64.
 		spent, _ := strconv.ParseInt(actual, 10, 64)

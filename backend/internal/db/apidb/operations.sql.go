@@ -543,3 +543,47 @@ func (q *Queries) UpdateOperation(ctx context.Context, arg UpdateOperationParams
 	)
 	return i, err
 }
+
+
+const getIncomesByCategory = `-- name: GetIncomesByCategory :many
+WITH incomes AS (
+    SELECT category_id, sum(amount_kopecks::numeric) AS amount
+    FROM app.operations
+    WHERE user_id = $1 AND month = $2 AND deleted_at IS NULL AND NOT ignored AND currency = 'RUB' AND amount_kopecks > 0
+    GROUP BY category_id
+)
+SELECT category_id, amount::text AS amount, sum(amount) OVER ()::text AS total
+FROM incomes
+ORDER BY incomes.amount DESC, category_id NULLS LAST
+`
+
+type GetIncomesByCategoryParams struct {
+	UserID string
+	Month  pgtype.Date
+}
+
+type GetIncomesByCategoryRow struct {
+	CategoryID pgtype.Text
+	Amount     string
+	Total      string
+}
+
+func (q *Queries) GetIncomesByCategory(ctx context.Context, arg GetIncomesByCategoryParams) ([]GetIncomesByCategoryRow, error) {
+	rows, err := q.db.Query(ctx, getIncomesByCategory, arg.UserID, arg.Month)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetIncomesByCategoryRow
+	for rows.Next() {
+		var i GetIncomesByCategoryRow
+		if err := rows.Scan(&i.CategoryID, &i.Amount, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

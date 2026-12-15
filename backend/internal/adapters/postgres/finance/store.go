@@ -142,6 +142,21 @@ func (q queries) GetExpensesByCategory(ctx context.Context, userID string, month
 	return rows, nil
 }
 
+func (q queries) GetIncomesByCategory(ctx context.Context, userID string, month time.Time) ([]domain.Expense, error) {
+	source, err := q.db.GetIncomesByCategory(ctx, apidb.GetIncomesByCategoryParams{UserID: userID, Month: date(month)})
+	if err != nil {
+		return nil, err
+	}
+
+	rows := make([]domain.Expense, 0, len(source))
+
+	for _, row := range source {
+		rows = append(rows, domain.Expense{CategoryID: optional(row.CategoryID.String, row.CategoryID.Valid), Amount: row.Amount, Total: row.Total})
+	}
+
+	return rows, nil
+}
+
 func (q queries) SaveBudget(ctx context.Context, arg finance.SaveBudgetParams) error {
 	return q.db.SaveBudget(ctx, apidb.SaveBudgetParams{UserID: arg.UserID, Month: date(arg.Month), PlannedIncomeKopecks: arg.PlannedIncomeKopecks, Mode: arg.Mode})
 }
