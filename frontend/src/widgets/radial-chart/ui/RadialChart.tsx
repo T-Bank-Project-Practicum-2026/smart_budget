@@ -16,6 +16,7 @@ import { SortOrder, SortSelect } from "@/shared/ui/sort-select/ui/SortSelect";
 export type Segment = {
   label: string;
   value: number;
+  income: number;
   plan: string | null;
   remaining: string | null;
   color: string;
@@ -68,7 +69,9 @@ export function RadialChart({
     );
   }
 
-  const { actualKopecks: totalRaw } = budget.data;
+  const { actualKopecks: totalExpenseRaw, incomeKopecks: totalIncomeRaw } =
+    budget.data;
+  const isIncomeMode = order === "income_desc" || order === "income_asc";
 
   const items = [...(budget.data.items ?? [])].sort((a, b) => {
     let aVal: number;
@@ -82,6 +85,14 @@ export function RadialChart({
       case "expenses_desc":
         aVal = Number(a.actualKopecks) || 0;
         bVal = Number(b.actualKopecks) || 0;
+        return bVal - aVal;
+      case "income_asc":
+        aVal = Number(a.incomeKopecks) || 0;
+        bVal = Number(b.incomeKopecks) || 0;
+        return aVal - bVal;
+      case "income_desc":
+        aVal = Number(a.incomeKopecks) || 0;
+        bVal = Number(b.incomeKopecks) || 0;
         return bVal - aVal;
       case "plan_asc":
         aVal = Number(a.limitKopecks) || 0;
@@ -104,7 +115,7 @@ export function RadialChart({
     }
   });
 
-  const total = Number(totalRaw) || 0;
+  const total = Number(isIncomeMode ? totalIncomeRaw : totalExpenseRaw) || 0;
 
   if (items.length === 0) {
     return (
@@ -121,17 +132,21 @@ export function RadialChart({
 
   let running = 0;
 
-  const segments = items.map((item, index) => {
+  const segments = items.map((item) => {
     const value = Number(item.actualKopecks) || 0;
-    const fraction = total > 0 ? value / total : 0;
-    const dash = Math.max(0, fraction * circumference - gapPx);
+    const income = Number(item.incomeKopecks) || 0;
+    const chartVal = isIncomeMode ? income : value;
+    const fraction = total > 0 && chartVal > 0 ? chartVal / total : 0;
+    const dash =
+      chartVal > 0 ? Math.max(0, fraction * circumference - gapPx) : 0;
     const gap = circumference - dash;
     const startAngle = (total > 0 ? running / total : 0) * 360 - 90;
-    running += value;
+    running += chartVal;
 
     return {
       label: item.categoryId,
       value,
+      income,
       plan: item.limitKopecks,
       remaining: item.remainingKopecks,
       color: getCategory(item.categoryId).color,
@@ -141,7 +156,10 @@ export function RadialChart({
     };
   });
 
-  const renderOrder = [...segments].reverse();
+  const visibleSegments = segments.filter((s) =>
+    isIncomeMode ? s.income > 0 : s.value > 0,
+  );
+  const renderOrder = [...visibleSegments].reverse();
 
   return (
     <div className={styles.layout}>
@@ -161,10 +179,10 @@ export function RadialChart({
                 strokeWidth={thickness}
               />
               {renderOrder.map((segment) => {
-                const originalIndex = segments.indexOf(segment);
+                const visibleIndex = visibleSegments.indexOf(segment);
                 return (
                   <circle
-                    key={originalIndex}
+                    key={`${month}-${order}-${segment.label}`}
                     className={styles.segment}
                     cx={center}
                     cy={center}
@@ -181,7 +199,7 @@ export function RadialChart({
                           : 1,
                       stroke: getCategory(segment.label).color,
                       fill: "none",
-                      animationDelay: `${originalIndex * 0.15}s`,
+                      animationDelay: `${visibleIndex * 0.1}s`,
                     }}
                     onMouseEnter={() => setSelectedSegment(segment)}
                     onMouseLeave={() => setSelectedSegment(null)}
@@ -192,10 +210,25 @@ export function RadialChart({
             <div className={styles.center}>
               <span className={styles.total}>
                 {selectedSegment === null ? (
-                  formatCurrency(total / 100)
+                  total > 0 ? (
+                    `${isIncomeMode ? "+" : "-"} ${formatCurrency(total / 100)}`
+                  ) : (
+                    formatCurrency(0)
+                  )
                 ) : (
                   <div className={styles.total_category}>
-                    <span>{formatCurrency(selectedSegment.value / 100)}</span>
+                    <span>
+                      {(isIncomeMode
+                        ? selectedSegment.income
+                        : selectedSegment.value) > 0
+                        ? `${isIncomeMode ? "+" : "-"} `
+                        : ""}
+                      {formatCurrency(
+                        (isIncomeMode
+                          ? selectedSegment.income
+                          : selectedSegment.value) / 100,
+                      )}
+                    </span>
                     <span
                       style={{
                         color: getCategory(selectedSegment.label).color,
@@ -215,6 +248,7 @@ export function RadialChart({
               <thead>
                 <tr>
                   <th className={styles.thCategory}>Категории</th>
+                  <th className={styles.thValue}>Доходы</th>
                   <th className={styles.thValue}>Расходы</th>
                   <th className={`${styles.thValue} ${styles.hideSmall}`}>
                     План
@@ -250,6 +284,9 @@ export function RadialChart({
                       <span className={styles.label}>
                         {getCategory(segment.label).name}
                       </span>
+                    </td>
+                    <td className={styles.tdValue}>
+                      {formatCurrency(segment.income / 100)}
                     </td>
                     <td className={styles.tdValue}>
                       {formatCurrency(segment.value / 100)}

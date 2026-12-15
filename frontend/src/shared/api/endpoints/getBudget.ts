@@ -3,6 +3,7 @@ import { GET, PUT } from "../client";
 export type BudgetItem = {
   categoryId: string;
   actualKopecks: string;
+  incomeKopecks: string;
   limitKopecks: string | null;
   remainingKopecks: string | null;
   unplanned: boolean;
@@ -18,6 +19,7 @@ export type Budget = {
   month: string;
   currency: string;
   actualKopecks: string;
+  incomeKopecks: string;
   items: BudgetItem[];
   plan: BudgetPlan | null;
 };

@@ -7,6 +7,8 @@ import DescIcon from "@shared/ui/logo/list-sort-descending.svg";
 export type SortOrder =
   | "expenses_desc"
   | "expenses_asc"
+  | "income_desc"
+  | "income_asc"
   | "plan_desc"
   | "plan_asc"
   | "balance_desc"
@@ -19,6 +21,8 @@ interface SortOption {
 }
 
 const OPTIONS: SortOption[] = [
+  { value: "income_desc", label: "Доходы", icon: DescIcon },
+  { value: "income_asc", label: "Доходы", icon: AscIcon },
   { value: "expenses_desc", label: "Расходы", icon: DescIcon },
   { value: "expenses_asc", label: "Расходы", icon: AscIcon },
   { value: "plan_desc", label: "План", icon: DescIcon },

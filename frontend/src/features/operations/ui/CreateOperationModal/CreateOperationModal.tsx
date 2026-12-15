@@ -39,7 +39,6 @@ export default function CreateOperationModal({
   const [category, setCategory] = useState<Category | null>(null);
   const [search, setSearch] = useState("");
   const [merchant, setMerchant] = useState("");
-  const [mcc, setMcc] = useState("");
   const [date, setDate] = useState(todayIsoDate);
   const [idempotencyKey, setIdempotencyKey] = useState("");
 
@@ -61,7 +60,6 @@ export default function CreateOperationModal({
     setCategory(null);
     setSearch("");
     setMerchant("");
-    setMcc("");
     setDate(todayIsoDate());
     setIdempotencyKey(uuid());
   };
@@ -79,7 +77,7 @@ export default function CreateOperationModal({
           amount: String(signedKopecks),
           categoryId: category.id,
           ignored: false,
-          mcc: mcc.trim(),
+          mcc: "",
           merchant: merchant.trim(),
           occurredAt: new Date(date).toISOString(),
         },
@@ -185,17 +183,6 @@ export default function CreateOperationModal({
             placeholder="Название магазина / сервиса"
             value={merchant}
             onChange={(e) => setMerchant(e.target.value)}
-          />
-        </label>
-
-        <label className={styles.field}>
-          <span className={styles.label}>MCC</span>
-          <Input
-            placeholder="Например, 5411"
-            value={mcc}
-            onChange={(e) =>
-              setMcc(e.target.value.replace(/\D/g, "").slice(0, 4))
-            }
           />
         </label>
 

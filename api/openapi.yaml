@@ -59,6 +59,8 @@ components:
           type: string
         categoryId:
           type: [string, "null"]
+        incomeKopecks:
+          type: string
         limitKopecks:
           type: [string, "null"]
         remainingKopecks:
@@ -68,6 +70,7 @@ components:
       required:
       - actualKopecks
       - categoryId
+      - incomeKopecks
       - limitKopecks
       - remainingKopecks
       - unplanned
@@ -144,6 +147,8 @@ components:
           type: string
         currency:
           type: string
+        incomeKopecks:
+          type: string
         items:
           items:
             $ref: '#/components/schemas/budget.CategoryFact'
@@ -163,6 +168,7 @@ components:
       required:
       - actualKopecks
       - currency
+      - incomeKopecks
       - items
       - month
       - plan

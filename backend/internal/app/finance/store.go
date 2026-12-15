@@ -54,6 +54,7 @@ type BudgetReader interface {
 	GetBudget(ctx context.Context, userID string, month time.Time) (domain.Budget, error)
 	ListBudgetLimits(ctx context.Context, userID string, month time.Time) ([]domain.BudgetLimit, error)
 	GetExpensesByCategory(ctx context.Context, userID string, month time.Time) ([]domain.Expense, error)
+	GetIncomesByCategory(ctx context.Context, userID string, month time.Time) ([]domain.Expense, error)
 }
 
 type BudgetWriter interface {
@@ -93,6 +94,7 @@ type ImportReader interface {
 	ListCategories(context.Context) ([]domain.Category, error)
 	ListOperations(context.Context, ListOperationsParams) ([]domain.OperationListItem, error)
 	GetExpensesByCategory(ctx context.Context, userID string, month time.Time) ([]domain.Expense, error)
+	GetIncomesByCategory(ctx context.Context, userID string, month time.Time) ([]domain.Expense, error)
 	GetOperation(ctx context.Context, userID, id string) (domain.Operation, error)
 	ListMCCCategories(ctx context.Context) (map[string]string, error)
 }

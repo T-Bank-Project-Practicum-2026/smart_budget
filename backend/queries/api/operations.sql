@@ -104,3 +104,14 @@ WHERE user_id = $1 AND month = $2;
 SELECT mcc_code::text AS mcc_code, app_category_id::text AS category_id
 FROM public.mcc_codes
 WHERE app_category_id IS NOT NULL;
+
+-- name: GetIncomesByCategory :many
+WITH incomes AS (
+    SELECT category_id, sum(amount_kopecks::numeric) AS amount
+    FROM app.operations
+    WHERE user_id = $1 AND month = $2 AND deleted_at IS NULL AND NOT ignored AND currency = 'RUB' AND amount_kopecks > 0
+    GROUP BY category_id
+)
+SELECT category_id, amount::text AS amount, sum(amount) OVER ()::text AS total
+FROM incomes
+ORDER BY incomes.amount DESC, category_id NULLS LAST;
