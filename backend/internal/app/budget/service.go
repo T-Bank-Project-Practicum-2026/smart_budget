@@ -251,6 +251,7 @@ func readSummary(ctx context.Context, q finance.BudgetReader, userID string, mon
 			}
 		} else if incAmt, ok := incomeByCat[*category]; ok {
 			item.IncomeKopecks = incAmt
+
 			delete(incomeByCat, *category)
 		}
 
@@ -268,6 +269,7 @@ func readSummary(ctx context.Context, q finance.BudgetReader, userID string, mon
 
 				if incAmt, ok := incomeByCat[limit.CategoryID]; ok {
 					item.IncomeKopecks = incAmt
+
 					delete(incomeByCat, limit.CategoryID)
 				}
 
@@ -290,6 +292,7 @@ func readSummary(ctx context.Context, q finance.BudgetReader, userID string, mon
 			item.IncomeKopecks = incAmt
 
 			result.Items = append(result.Items, item)
+
 			delete(incomeByCat, catID)
 		}
 	}
