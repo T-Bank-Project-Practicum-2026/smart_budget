@@ -18,15 +18,9 @@ export type ExpensesBodyProps = {
 export default function ExpensesBody({
   categoryId,
   id,
-  externalId,
-  occurredAt,
-  month,
   amount,
-  currency,
+  occurredAt,
   merchant,
-  mcc,
-  importId,
-  createdAt,
 }: Operation) {
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
@@ -50,7 +44,7 @@ export default function ExpensesBody({
               outline: `2px solid ${categoryData.color}`,
             }}
           >
-            <img src={getCategoryIconUrl(categoryId)} />
+            <img src={getCategoryIconUrl(categoryId)} alt="" />
           </div>
           <div className={styles.content}>
             <span>{merchant}</span>
@@ -58,7 +52,6 @@ export default function ExpensesBody({
               onClick={() => setIsCategoryModalOpen(true)}
               role="button"
               tabIndex={0}
-              title="Нажмите, чтобы изменить категорию"
               className={styles.categoryButton}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -72,6 +65,21 @@ export default function ExpensesBody({
                 color={categoryData.color}
                 image={getCategoryIconUrl(categoryId)}
               />
+              <span className={styles.editHint} aria-hidden="true">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                  <path d="m15 5 4 4" />
+                </svg>
+              </span>
             </div>
           </div>
         </div>

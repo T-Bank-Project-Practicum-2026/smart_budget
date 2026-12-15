@@ -63,8 +63,13 @@
 }
 
 .categoryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   width: fit-content;
+  padding-right: 8px;
   border-radius: 20px;
+  background: var(--color-gray-1, #f5f5f5);
   cursor: pointer;
   transition:
     transform 0.15s ease,
@@ -85,4 +90,16 @@
     outline: 2px solid var(--color-black, #000);
     outline-offset: 2px;
   }
+}
+
+.editHint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  transition: color 0.15s ease;
+}
+
+.categoryButton:hover .editHint {
+  color: #111827;
 }
