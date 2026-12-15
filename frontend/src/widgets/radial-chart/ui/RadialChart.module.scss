@@ -125,6 +125,19 @@
   }
 }
 
+.segmentDimmed {
+  animation-name: fadeInDimmed;
+}
+
+@keyframes fadeInDimmed {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+
 .center {
   position: absolute;
   inset: 0;
