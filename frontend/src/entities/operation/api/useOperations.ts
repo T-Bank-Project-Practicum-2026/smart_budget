@@ -1,13 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { login } from "../../../shared/api/endpoints/login";
+import { useQuery } from "@tanstack/react-query";
 import { QueryKeys } from "../../../shared/api/queryKeys";
-import { queryClient } from "../../../shared/api";
-import { getGoals } from "@/shared/api/endpoints/getGoals";
 import { getOperations } from "@/shared/api/endpoints/getOperations";
 
-export function useOperations() {
+export function useOperations(month?: string) {
   return useQuery({
-    queryKey: [QueryKeys.operations],
-    queryFn: getOperations,
+    queryKey: month ? [QueryKeys.operations, month] : [QueryKeys.operations],
+    queryFn: () => getOperations(month),
   });
 }
