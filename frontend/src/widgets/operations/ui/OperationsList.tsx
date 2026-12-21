@@ -23,7 +23,7 @@ export function OperationsList({
   selectedCategories = [],
   onClearCategories,
 }: OperationsListProps) {
-  const operations = useOperations();
+  const operations = useOperations(month);
   const [sortBy, setSortBy] = useState<OperationsSortValue>("date_desc");
   const [typeFilter, setTypeFilter] = useState<OperationTypeFilter>("all");
 
@@ -36,7 +36,7 @@ export function OperationsList({
   }
 
   const monthOperations = (operations.data ?? []).filter(
-    (o) => o.month === month,
+    (o) => (o.month ?? o.occurredAt).slice(0, 7) === month.slice(0, 7),
   );
 
   if (monthOperations.length === 0) {
