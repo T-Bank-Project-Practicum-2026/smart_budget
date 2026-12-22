@@ -1346,6 +1346,88 @@ paths:
       summary: Импорт по ID
       tags:
       - Импорт
+  /api/v1/imports/tbank:
+    post:
+      description: Принимает CSV-выписку T-Bank. Повторные операции пропускаются,
+        конфликтующие строки сохраняются в ошибках импорта.
+      parameters:
+      - description: Защита от CSRF
+        in: header
+        name: X-CSRF-Protection
+        required: true
+        schema:
+          enum:
+          - "1"
+          type: string
+      - description: ID пользователя. Если не совпадает с сессией — ошибка 409
+        in: header
+        name: X-Account-ID
+        schema:
+          type: string
+      - description: Ключ идемпотентности
+        in: header
+        name: Idempotency-Key
+        schema:
+          maxLength: 100
+          minLength: 16
+          type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              properties:
+                file:
+                  description: CSV-выписка T-Bank, не больше 10 МиБ
+                  format: binary
+                  type: string
+              required:
+              - file
+              type: object
+        description: CSV-выписка T-Bank, не больше 10 МиБ
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ImportResponse'
+          description: Повторный запрос вернул существующий импорт
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ImportResponse'
+          description: Импорт создан
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Некорректный файл или ключ идемпотентности
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Импорт с этим ключом ещё выполняется (import_in_progress) или
+            X-Account-ID не совпадает с сессией (account_changed)
+        "413":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Файл больше 10 МиБ
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server.ErrorResponse'
+          description: Ошибка запроса
+      security:
+      - accessCookie: []
+      summary: Импорт операций T-Bank
+      tags:
+      - Импорт
   /api/v1/notifications:
     get:
       description: История для центра уведомлений. Данные читаются из PostgreSQL и
