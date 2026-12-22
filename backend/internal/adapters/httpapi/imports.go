@@ -8,6 +8,8 @@ import (
 	"strings"
 )
 
+const multipartOverheadBytes = 1 << 20
+
 // @Summary Импорт операций T-Bank
 // @Description Принимает CSV-выписку T-Bank. Повторные операции пропускаются, конфликтующие строки сохраняются в ошибках импорта.
 // @Tags Импорт
@@ -25,8 +27,6 @@ import (
 // @Failure 409 {object} ErrorResponse "Импорт с этим ключом ещё выполняется (import_in_progress) или X-Account-ID не совпадает с сессией (account_changed)"
 // @Failure default {object} ErrorResponse "Ошибка запроса"
 // @Router /api/v1/imports/tbank [post]
-const multipartOverheadBytes = 1 << 20
-
 func (s *Server) createTBankImport(w http.ResponseWriter, r *http.Request) {
 	user, err := s.user(r)
 	if err != nil {
